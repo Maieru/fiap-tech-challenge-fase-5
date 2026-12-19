@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />
+  <Project Path="FIAP.X.VideoProcessor.Infrastructure/FIAP.X.VideoProcessor.Infrastructure.csproj" />
+  <Project Path="FIAP.X.VideoProcessor.Worker/FIAP.X.VideoProcessor.Worker.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="../../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Application/FIAP.X.VideoProcessor.Tests.Application.csproj" />
+    <Project Path="../../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Infrastructure/FIAP.X.VideoProcessor.Tests.Infrastructure.csproj" />
+    <Project Path="../../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Worker/FIAP.X.VideoProcessor.Tests.Worker.csproj" />
+  </Folder>
+</Solution>

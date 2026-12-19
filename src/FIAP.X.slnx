@@ -1,0 +1,36 @@
+<Solution>
+  <Folder Name="/AuthService/">
+    <Project Path="AuthService/FIAP.X.AuthService.API/FIAP.X.AuthService.API.csproj" />
+    <Project Path="AuthService/FIAP.X.AuthService.Application/FIAP.X.AuthService.Application.csproj" />
+    <Project Path="AuthService/FIAP.X.AuthService.Domain/FIAP.X.AuthService.Domain.csproj" />
+    <Project Path="AuthService/FIAP.X.AuthService.Infrastructure/FIAP.X.AuthService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/AuthService/Tests/">
+    <Project Path="../tests/AuthService/FIAP.X.AuthService.Tests.API/FIAP.X.AuthService.Tests.API.csproj" />
+    <Project Path="../tests/AuthService/FIAP.X.AuthService.Tests.Application/FIAP.X.AuthService.Tests.Application.csproj" />
+    <Project Path="../tests/AuthService/FIAP.X.AuthService.Tests.Domain/FIAP.X.AuthService.Tests.Domain.csproj" />
+    <Project Path="../tests/AuthService/FIAP.X.AuthService.Tests.Infrastructure/FIAP.X.AuthService.Tests.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/VideoService/">
+    <Project Path="VideoService/FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj" />
+    <Project Path="VideoService/FIAP.X.VideoService.Application/FIAP.X.VideoService.Application.csproj" />
+    <Project Path="VideoService/FIAP.X.VideoService.Domain/FIAP.X.VideoService.Domain.csproj" />
+    <Project Path="VideoService/FIAP.X.VideoService.Infrastructure/FIAP.X.VideoService.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/VideoService/Tests/">
+    <Project Path="../tests/VideoService/FIAP.X.VideoService.Tests.API/FIAP.X.VideoService.Tests.API.csproj" />
+    <Project Path="../tests/VideoService/FIAP.X.VideoService.Tests.Application/FIAP.X.VideoService.Tests.Application.csproj" />
+    <Project Path="../tests/VideoService/FIAP.X.VideoService.Tests.Domain/FIAP.X.VideoService.Tests.Domain.csproj" />
+    <Project Path="../tests/VideoService/FIAP.X.VideoService.Tests.Infrastructure/FIAP.X.VideoService.Tests.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/VideoProcessor/">
+    <Project Path="VideoProcessor/FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />
+    <Project Path="VideoProcessor/FIAP.X.VideoProcessor.Infrastructure/FIAP.X.VideoProcessor.Infrastructure.csproj" />
+    <Project Path="VideoProcessor/FIAP.X.VideoProcessor.Worker/FIAP.X.VideoProcessor.Worker.csproj" />
+  </Folder>
+  <Folder Name="/VideoProcessor/Tests/">
+    <Project Path="../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Application/FIAP.X.VideoProcessor.Tests.Application.csproj" />
+    <Project Path="../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Infrastructure/FIAP.X.VideoProcessor.Tests.Infrastructure.csproj" />
+    <Project Path="../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Worker/FIAP.X.VideoProcessor.Tests.Worker.csproj" />
+  </Folder>
+</Solution>

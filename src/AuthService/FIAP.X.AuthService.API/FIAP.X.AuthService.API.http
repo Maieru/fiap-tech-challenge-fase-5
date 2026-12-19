@@ -1,0 +1,6 @@
+@FIAP.X.AuthService.API_HostAddress = http://localhost:5126
+
+GET {{FIAP.X.AuthService.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

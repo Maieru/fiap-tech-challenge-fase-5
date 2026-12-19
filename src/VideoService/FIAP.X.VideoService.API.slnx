@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj" />
+  <Project Path="FIAP.X.VideoService.Application/FIAP.X.VideoService.Application.csproj" />
+  <Project Path="FIAP.X.VideoService.Domain/FIAP.X.VideoService.Domain.csproj" />
+  <Project Path="FIAP.X.VideoService.Infrastructure/FIAP.X.VideoService.Infrastructure.csproj" />
+  <Project Path="../../tests/VideoService/FIAP.X.VideoService.Tests.API/FIAP.X.VideoService.Tests.API.csproj" />
+  <Project Path="../../tests/VideoService/FIAP.X.VideoService.Tests.Application/FIAP.X.VideoService.Tests.Application.csproj" />
+  <Project Path="../../tests/VideoService/FIAP.X.VideoService.Tests.Domain/FIAP.X.VideoService.Tests.Domain.csproj" />
+  <Project Path="../../tests/VideoService/FIAP.X.VideoService.Tests.Infrastructure/FIAP.X.VideoService.Tests.Infrastructure.csproj" />
+</Solution>

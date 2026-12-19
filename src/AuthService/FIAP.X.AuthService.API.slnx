@@ -1,0 +1,12 @@
+<Solution>
+  <Project Path="FIAP.X.AuthService.API/FIAP.X.AuthService.API.csproj" />
+  <Project Path="FIAP.X.AuthService.Application/FIAP.X.AuthService.Application.csproj" />
+  <Project Path="FIAP.X.AuthService.Domain/FIAP.X.AuthService.Domain.csproj" />
+  <Project Path="FIAP.X.AuthService.Infrastructure/FIAP.X.AuthService.Infrastructure.csproj" />
+  <Folder Name="/Tests/">
+    <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.API/FIAP.X.AuthService.Tests.API.csproj" />
+    <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.Application/FIAP.X.AuthService.Tests.Application.csproj" />
+    <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.Domain/FIAP.X.AuthService.Tests.Domain.csproj" />
+    <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.Infrastructure/FIAP.X.AuthService.Tests.Infrastructure.csproj" />
+  </Folder>
+</Solution>
