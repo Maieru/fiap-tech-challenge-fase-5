@@ -16,4 +16,5 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/AuthService/FIAP.X.AuthService.Application/FIAP.X.AuthService.Application.csproj" />
   </ItemGroup>
+  <Import Project="../../Architecture/ProjectReferenceTests.targets" />
 </Project>

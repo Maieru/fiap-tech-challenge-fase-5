@@ -1,0 +1,7 @@
+<Project>
+  <ItemGroup>
+    <_ArchitectureProject Include="@(ProjectReference->WithMetadataValue('Filename', '$(MSBuildProjectName.Replace(`.Tests.`, `.`))'))" />
+    <AssemblyMetadata Include="ArchitectureProjectPath" Value="@(_ArchitectureProject->'%(FullPath)')" />
+    <Compile Include="$(MSBuildThisFileDirectory)ProjectReferenceTests.cs" Link="Architecture/ProjectReferenceTests.cs" />
+  </ItemGroup>
+</Project>

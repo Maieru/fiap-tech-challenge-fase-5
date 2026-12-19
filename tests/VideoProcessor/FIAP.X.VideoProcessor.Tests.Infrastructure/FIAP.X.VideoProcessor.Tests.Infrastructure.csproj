@@ -16,4 +16,5 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/VideoProcessor/FIAP.X.VideoProcessor.Infrastructure/FIAP.X.VideoProcessor.Infrastructure.csproj" />
   </ItemGroup>
+  <Import Project="../../Architecture/ProjectReferenceTests.targets" />
 </Project>
