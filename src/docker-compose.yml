@@ -92,6 +92,49 @@ services:
       AWS_EC2_METADATA_DISABLED: "true"
     restart: on-failure
 
+  postgres:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_DB: fiap_videos
+      POSTGRES_USER: ${FIAP_POSTGRES_USER:-fiap-local}
+      POSTGRES_PASSWORD: ${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  video-service:
+    build:
+      context: .
+      dockerfile: VideoService/FIAP.X.VideoService.API/Dockerfile
+    ports:
+      - "127.0.0.1:15127:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
+      Database__MigrateOnStartup: "true"
+      Storage__ServiceUrl: http://minio:9000
+      Storage__Bucket: ${FIAP_VIDEO_BUCKET:-fiap-videos}
+      Storage__Region: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-fiap-local}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
+      AWS_EC2_METADATA_DISABLED: "true"
+      Authentication__Schemes__Bearer__Authority:
+      Authentication__Schemes__Bearer__ValidIssuer:
+      Authentication__Schemes__Bearer__ValidAudiences__0:
+      Authentication__Schemes__Bearer__SigningKeys__0__Issuer:
+      Authentication__Schemes__Bearer__SigningKeys__0__Value:
+
 volumes:
   kafka-data:
   minio-data:
+  postgres-data:

@@ -37,6 +37,8 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 
 Cada projeto segue o nome `FIAP.X.<Serviço>.<Camada>`. Por exemplo, o domínio do Video Service fica em `src/VideoService/FIAP.X.VideoService.Domain/`.
 
+O [guia do Video Service](video-service.md) mostra como testar o upload e verificar o registro `Pending`.
+
 ## Camadas e referências
 
 As regras abaixo tratam de referências diretas entre projetos .NET, expressas por `ProjectReference`. As referências entre camadas ficam dentro de cada microsserviço. `Application` também pode referenciar as bibliotecas compartilhadas de resultados e mensageria.

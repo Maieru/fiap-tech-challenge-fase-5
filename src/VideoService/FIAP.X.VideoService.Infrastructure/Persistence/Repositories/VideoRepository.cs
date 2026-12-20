@@ -1,0 +1,49 @@
+using System.Text.Json;
+using FIAP.X.Shared.Messaging;
+using FIAP.X.VideoService.Application.Messaging;
+using FIAP.X.VideoService.Domain.Entities;
+using FIAP.X.VideoService.Domain.Interfaces;
+using FIAP.X.VideoService.Infrastructure.Persistence.Entities;
+using FIAP.X.VideoService.Infrastructure.Persistence.Mappers;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Npgsql;
+
+namespace FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
+
+public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> logger) : IVideoRepository
+{
+    public async Task<bool> AddAsync(Video video, CancellationToken cancellationToken = default)
+    {
+        var message = ProcessVideoMessage.Create(video);
+        var videoEntity = VideoMapper.ToEntity(video);
+        var outboxEntity = new OutboxMessageEntity
+        {
+            Id = message.MessageId,
+            VideoId = message.VideoId,
+            Topic = VideoTopics.Commands,
+            Key = message.VideoId.ToString("D"),
+            Payload = JsonSerializer.Serialize(message, JsonSerializerOptions.Web),
+            OccurredAt = message.Data.RequestedAt
+        };
+
+        db.Videos.Add(videoEntity);
+        db.OutboxMessages.Add(outboxEntity);
+
+        try
+        {
+            // EF Core saves both inserts in one database transaction.
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException postgres &&
+            (postgres.SqlState.StartsWith("22", StringComparison.Ordinal) ||
+             postgres.SqlState.StartsWith("23", StringComparison.Ordinal)))
+        {
+            db.Entry(videoEntity).State = EntityState.Detached;
+            db.Entry(outboxEntity).State = EntityState.Detached;
+            logger.LogError(error, "PostgreSQL rejected the upload for video {VideoId}.", video.Id);
+            return false;
+        }
+    }
+}

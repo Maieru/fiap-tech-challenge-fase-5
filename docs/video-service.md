@@ -1,0 +1,36 @@
+# FIAP X — Upload de vídeos
+
+`POST /videos` recebe um arquivo no campo `video` de um formulário `multipart/form-data`. A API lê o proprietário da claim `sub` do JWT validado. Se o envio for aceito, responde `202 Accepted` com `videoId` e `status: Pending`.
+
+O `UploadVideoUseCase` salva o original no MinIO com uma chave única e chama o `IVideoRepository` do domínio. Na infraestrutura, o `VideoMapper` converte entre `Video` e `VideoEntity`. O `VideoRepository` grava a `VideoEntity` em `videos` e o comando `ProcessVideo`, representado por `OutboxMessageEntity`, em `outbox_messages`, na mesma transação. A mensagem fica pendente para publicação. [Transações no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+
+Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se houver uma perda de conexão e o resultado da transação ficar incerto, o objeto é preservado para evitar que um registro já confirmado aponte para um arquivo removido.
+
+## Experimentar no ambiente local
+
+Na raiz do repositório, inicie o PostgreSQL e o MinIO no Compose. Gere um JWT de desenvolvimento em um terminal que você vai usar para enviar o vídeo. O comando salva a configuração de autenticação no projeto local e a chave no armazenamento de segredos do .NET. [Tokens locais com dotnet user-jwts](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn?view=aspnetcore-10.0)
+
+```powershell
+docker compose -f src/docker-compose.yml up -d postgres minio-init
+$project = 'src/VideoService/FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj'
+$token = dotnet user-jwts create --project $project --name video-dev --audience http://localhost:5127 --output token
+```
+
+Em outro terminal, configure e inicie a API. A opção de migração automática é usada para preparar o banco local.
+
+```powershell
+$env:ConnectionStrings__Videos = 'Host=localhost;Port=15432;Database=fiap_videos;Username=fiap-local;Password=fiap-local-development'
+$env:Database__MigrateOnStartup = 'true'
+$env:Storage__ServiceUrl = 'http://127.0.0.1:19000'
+$env:AWS_ACCESS_KEY_ID = 'fiap-local'
+$env:AWS_SECRET_ACCESS_KEY = 'fiap-local-development'
+dotnet run --project src/VideoService/FIAP.X.VideoService.API
+```
+
+Envie o vídeo no primeiro terminal, onde você guardou o token.
+
+```powershell
+curl.exe -i -H "Authorization: Bearer $token" -F "video=@./video.mp4" http://localhost:5127/videos
+```
+
+O Compose também pode executar a API na porta `15127`. Nesse caso, configure um emissor de JWT com as variáveis `Authentication__Schemes__Bearer__*` encaminhadas ao contêiner. O limite do arquivo é de 100 MiB.

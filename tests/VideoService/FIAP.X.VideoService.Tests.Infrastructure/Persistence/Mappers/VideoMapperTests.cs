@@ -1,0 +1,28 @@
+using FIAP.X.VideoService.Domain.Entities;
+using FIAP.X.VideoService.Domain.Enums;
+using FIAP.X.VideoService.Infrastructure.Persistence.Mappers;
+using Xunit;
+
+namespace FIAP.X.VideoService.Tests.Infrastructure.Persistence.Mappers;
+
+public sealed class VideoMapperTests
+{
+    [Fact]
+    public void Preserves_the_uploaded_video_when_mapping_to_the_database_and_back()
+    {
+        var original = Video.Create(Guid.NewGuid(), "user-42", "sample.mp4", "uploads/object.mp4", 42, DateTimeOffset.UtcNow);
+
+        var entity = VideoMapper.ToEntity(original);
+        var result = VideoMapper.ToDomain(entity);
+
+        Assert.Equal("Pending", entity.Status);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(original.Id, result.Value.Id);
+        Assert.Equal(original.OwnerId, result.Value.OwnerId);
+        Assert.Equal(original.OriginalName, result.Value.OriginalName);
+        Assert.Equal(original.ObjectKey, result.Value.ObjectKey);
+        Assert.Equal(original.SizeBytes, result.Value.SizeBytes);
+        Assert.Equal(original.UploadedAt, result.Value.UploadedAt);
+        Assert.Equal(VideoStatus.Pending, result.Value.Status);
+    }
+}
