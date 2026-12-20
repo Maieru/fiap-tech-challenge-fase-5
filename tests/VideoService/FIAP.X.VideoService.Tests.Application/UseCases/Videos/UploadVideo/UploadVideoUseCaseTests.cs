@@ -114,6 +114,8 @@ public sealed class UploadVideoUseCaseTests
         public string? UploadedKey { get; private set; }
         public string? DeletedKey { get; private set; }
 
+        public Task<Result<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<Error> UploadAsync(string key, Stream content, CancellationToken cancellationToken)
         {
             UploadedKey = key;
@@ -132,6 +134,9 @@ public sealed class UploadVideoUseCaseTests
         public bool AddResult { get; init; } = true;
         public Action<Video>? OnAdd { get; init; }
         public Video? Video { get; private set; }
+
+        public Task<Video?> GetByIdForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public Task<bool> AddAsync(Video video, CancellationToken cancellationToken)
         {

@@ -1,10 +1,12 @@
-# FIAP X — Upload de vídeos
+# FIAP X — Upload e recuperação de vídeos
 
 `POST /videos` recebe um arquivo no campo `video` de um formulário `multipart/form-data`. A API lê o proprietário da claim `sub` do JWT validado. Se o envio for aceito, responde `202 Accepted` com `videoId` e `status: Pending`.
 
 O `UploadVideoUseCase` salva o original no MinIO com uma chave única e chama o `IVideoRepository` do domínio. Na infraestrutura, o `VideoMapper` converte entre `Video` e `VideoEntity`. O `VideoRepository` grava a `VideoEntity` em `videos` e o comando `ProcessVideo`, representado por `OutboxMessageEntity`, em `outbox_messages`, na mesma transação. A mensagem fica pendente para publicação. [Transações no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
 
 Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se houver uma perda de conexão e o resultado da transação ficar incerto, o objeto é preservado para evitar que um registro já confirmado aponte para um arquivo removido.
+
+`GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no MinIO. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
 
 ## Experimentar no ambiente local
 
@@ -31,6 +33,12 @@ Envie o vídeo no primeiro terminal, onde você guardou o token.
 
 ```powershell
 curl.exe -i -H "Authorization: Bearer $token" -F "video=@./video.mp4" http://localhost:5127/videos
+```
+
+Para baixar o original, defina `$videoId` com o valor retornado pelo upload e use o mesmo token.
+
+```powershell
+curl.exe --fail -H "Authorization: Bearer $token" -OJ "http://localhost:5127/videos/$videoId"
 ```
 
 O Compose também pode executar a API na porta `15127`. Nesse caso, configure um emissor de JWT com as variáveis `Authentication__Schemes__Bearer__*` encaminhadas ao contêiner. O limite do arquivo é de 100 MiB.

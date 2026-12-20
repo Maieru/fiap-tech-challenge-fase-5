@@ -13,6 +13,20 @@ namespace FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
 
 public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> logger) : IVideoRepository
 {
+    public async Task<Video?> GetByIdForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Videos.AsNoTracking()
+            .SingleOrDefaultAsync(video => video.Id == videoId && video.OwnerId == ownerId, cancellationToken);
+        if (entity is null)
+            return null;
+
+        var video = VideoMapper.ToDomain(entity);
+        if (!video.IsSuccess)
+            throw new InvalidOperationException(video.Error.Description);
+
+        return video.Value;
+    }
+
     public async Task<bool> AddAsync(Video video, CancellationToken cancellationToken = default)
     {
         var message = ProcessVideoMessage.Create(video);

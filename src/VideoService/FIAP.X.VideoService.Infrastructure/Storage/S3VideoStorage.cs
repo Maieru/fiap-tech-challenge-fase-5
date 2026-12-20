@@ -1,3 +1,4 @@
+using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -9,6 +10,33 @@ namespace FIAP.X.VideoService.Infrastructure.Storage;
 
 public sealed class S3VideoStorage(IAmazonS3 client, string bucket, ILogger<S3VideoStorage> logger) : IVideoStorage
 {
+    public async Task<Result<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await client.GetObjectAsync(new GetObjectRequest
+            {
+                BucketName = bucket,
+                Key = key
+            }, cancellationToken);
+
+            // Transfer ownership so disposing the S3 response does not close the download.
+            var stream = response.ResponseStream;
+            response.ResponseStream = null;
+            return Result<Stream>.Success(stream);
+        }
+        catch (AmazonS3Exception error) when (error.ErrorCode == "NoSuchKey" ||
+            (error.StatusCode == HttpStatusCode.NotFound && error.ErrorCode != "NoSuchBucket"))
+        {
+            return Result<Stream>.Failure(Error.NotFound("Video not found."));
+        }
+        catch (Exception error) when (error is AmazonServiceException or HttpRequestException or IOException)
+        {
+            logger.LogError(error, "Could not open video object {ObjectKey}.", key);
+            return Result<Stream>.Failure(Error.InternalServerError("The original video could not be read."));
+        }
+    }
+
     public async Task<Error> UploadAsync(string key, Stream content, CancellationToken cancellationToken)
     {
         try
