@@ -4,31 +4,25 @@ O Worker consome pedidos do Kafka, baixa o original de um armazenamento S3, exec
 
 ## Executar com Kafka e MinIO
 
-Execute os comandos PowerShell a partir da raiz do repositório, com Docker, AWS CLI e FFmpeg disponíveis. O Compose publica as portas apenas na interface local. A distribuição do Kafka usa a [imagem oficial do Apache Kafka](https://kafka.apache.org/42/getting-started/docker/). Para o MinIO, o Compose usa a [imagem pública mantida pela Coolify](https://github.com/coollabsio/minio/pkgs/container/minio).
+Execute os comandos PowerShell a partir da raiz do repositório. O Compose executa o Video Processor junto com o Kafka e o MinIO. A imagem do Worker já inclui o FFmpeg.
 
 ```powershell
-docker compose -f src/docker-compose.yml up -d
+docker compose -f src/docker-compose.yml up -d --build
+docker compose -f src/docker-compose.yml logs -f video-processor
+```
 
-foreach ($topic in 'video.commands', 'video.events', 'video.commands.dlq') {
-    docker compose -f src/docker-compose.yml exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --create --if-not-exists --topic $topic --partitions 2 --replication-factor 1
-}
+O Compose cria os tópicos e o bucket antes de iniciar o Worker. Na rede interna, o Worker usa `kafka:9092` e `http://minio:9000`. As ferramentas no host podem usar `localhost:19092` e `http://127.0.0.1:19000`, respectivamente.
 
+Para o teste manual, envie um vídeo ao MinIO com a AWS CLI. Os comandos abaixo usam as credenciais e o bucket padrão do Compose local.
+
+```powershell
 $env:AWS_ACCESS_KEY_ID = 'fiap-local'
 $env:AWS_SECRET_ACCESS_KEY = 'fiap-local-development'
 $env:AWS_DEFAULT_REGION = 'us-east-1'
-$env:Kafka__BootstrapServers = 'localhost:19092'
-$env:Storage__Bucket = 'fiap-videos'
-$env:Storage__ServiceUrl = 'http://127.0.0.1:19000'
-
-aws --endpoint-url $env:Storage__ServiceUrl s3 mb s3://fiap-videos
-aws --endpoint-url $env:Storage__ServiceUrl s3 cp "./meu video.mp4" s3://fiap-videos/uploads/video.mp4
-
-dotnet run --project src/VideoProcessor/FIAP.X.VideoProcessor.Worker -- --kafka
+aws --endpoint-url http://127.0.0.1:19000 s3 cp "./meu video.mp4" s3://fiap-videos/uploads/video.mp4
 ```
 
-As credenciais do exemplo são exclusivas do Compose local. Se o FFmpeg estiver fora do `PATH`, defina `FFMPEG_PATH` com o caminho completo do executável. Na AWS, configure a região em `Storage__Region` e use a cadeia padrão de credenciais do SDK para o bucket S3, deixando `Storage__ServiceUrl` vazio.
-
-Em outro terminal, publique um pedido com a chave Kafka igual ao `videoId`. O exemplo usa uma tabulação entre a chave e o JSON, conforme o formato do produtor de console.
+Publique um pedido com a chave Kafka igual ao `videoId`. O exemplo usa uma tabulação entre a chave e o JSON, conforme o formato do produtor de console.
 
 ```powershell
 $videoId = [guid]::NewGuid().ToString('D')
@@ -43,12 +37,25 @@ $command = @{
 } | ConvertTo-Json -Compress
 
 "$videoId`t$command" |
-    docker compose -f src/docker-compose.yml exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:19092 --topic video.commands --reader-property parse.key=true
+    docker compose -f src/docker-compose.yml exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic video.commands --reader-property parse.key=true
 
-docker compose -f src/docker-compose.yml exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:19092 --topic video.events --from-beginning
+docker compose -f src/docker-compose.yml exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic video.events --from-beginning
 ```
 
-O evento `VideoProcessingCompleted` informa a chave do ZIP em `data.zipPath` e a quantidade de PNGs em `data.frameCount`. Para processar um arquivo local diretamente, use o [modo local do Worker](estrutura-do-projeto.md#executar-o-video-processor-localmente).
+O evento `VideoProcessingCompleted` informa a chave do ZIP em `data.zipPath` e a quantidade de PNGs em `data.frameCount`.
+
+### Depurar o Worker no host
+
+Inicie a infraestrutura com `docker compose -f src/docker-compose.yml up -d kafka-init minio-init`. Se o Worker do Compose já estiver rodando, pare-o com `docker compose -f src/docker-compose.yml stop video-processor` para receber os comandos na instância que está depurando. Use as mesmas credenciais do MinIO do exemplo e disponibilize o FFmpeg no `PATH` ou em `FFMPEG_PATH`.
+
+```powershell
+$env:Kafka__BootstrapServers = 'localhost:19092'
+$env:Storage__Bucket = 'fiap-videos'
+$env:Storage__ServiceUrl = 'http://127.0.0.1:19000'
+dotnet run --project src/VideoProcessor/FIAP.X.VideoProcessor.Worker -- --kafka
+```
+
+Para processar um arquivo diretamente, use o [modo local do Worker](estrutura-do-projeto.md#executar-o-video-processor-localmente). Na AWS, configure a região em `Storage__Region` e use a cadeia padrão de credenciais do SDK para o bucket S3, deixando `Storage__ServiceUrl` vazio.
 
 ## Contratos e entrega
 

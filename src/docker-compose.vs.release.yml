@@ -1,0 +1,6 @@
+services:
+  video-processor:
+    labels:
+      com.microsoft.visualstudio.debuggee.program: dotnet
+      com.microsoft.visualstudio.debuggee.arguments: /app/FIAP.X.VideoProcessor.Worker.dll --kafka
+      com.microsoft.visualstudio.debuggee.workingdirectory: /app

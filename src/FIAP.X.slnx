@@ -38,4 +38,7 @@
     <Project Path="../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Infrastructure/FIAP.X.VideoProcessor.Tests.Infrastructure.csproj" />
     <Project Path="../tests/VideoProcessor/FIAP.X.VideoProcessor.Tests.Worker/FIAP.X.VideoProcessor.Tests.Worker.csproj" />
   </Folder>
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
 </Solution>

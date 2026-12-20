@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "FIAP.X.VideoProcessor.Worker": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
