@@ -21,8 +21,8 @@ internal sealed class Worker(LocalVideoJob job, IVideoProcessor videoProcessor, 
                 return;
             }
 
-            logger.LogInformation("Created {ArchivePath} with {FrameCount} frames.",
-                result.Value.ArchivePath, result.Value.FrameCount);
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("Created {ArchivePath} with {FrameCount} frames.", result.Value.ArchivePath, result.Value.FrameCount);
 
             ExitCode = 0;
         }

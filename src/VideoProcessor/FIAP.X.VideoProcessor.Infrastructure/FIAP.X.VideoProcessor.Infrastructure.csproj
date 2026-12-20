@@ -11,6 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FIAP.X.VideoProcessor.Tests.Infrastructure" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />
   </ItemGroup>
 </Project>

@@ -6,8 +6,20 @@ using System.IO.Compression;
 
 namespace FIAP.X.VideoProcessor.Infrastructure;
 
-public sealed class FfmpegVideoProcessor(string ffmpegPath) : IVideoProcessor
+public sealed class FfmpegVideoProcessor : IVideoProcessor
 {
+    private readonly Func<string, string, CancellationToken, Task<Error>> _extractFrames;
+
+    public FfmpegVideoProcessor(string ffmpegPath)
+        : this((video, workspace, token) => ExtractFramesAsync(ffmpegPath, video, workspace, token))
+    {
+    }
+
+    internal FfmpegVideoProcessor(Func<string, string, CancellationToken, Task<Error>> extractFrames)
+    {
+        _extractFrames = extractFrames;
+    }
+
     public async Task<Result<VideoProcessingResult>> ProcessAsync(string videoPath, string archivePath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -39,7 +51,7 @@ public sealed class FfmpegVideoProcessor(string ffmpegPath) : IVideoProcessor
         try
         {
             _ = Directory.CreateDirectory(workDirectory);
-            var extractionError = await ExtractFramesAsync(input, workDirectory, cancellationToken);
+            var extractionError = await _extractFrames(input, workDirectory, cancellationToken);
             if (extractionError.Code != ErrorCode.None)
                 return Result<VideoProcessingResult>.Failure(extractionError);
 
@@ -91,7 +103,7 @@ public sealed class FfmpegVideoProcessor(string ffmpegPath) : IVideoProcessor
         }
     }
 
-    private async Task<Error> ExtractFramesAsync(string videoPath, string workDirectory, CancellationToken cancellationToken)
+    private static async Task<Error> ExtractFramesAsync(string ffmpegPath, string videoPath, string workDirectory, CancellationToken cancellationToken)
     {
         var startInfo = new ProcessStartInfo(ffmpegPath)
         {
@@ -112,7 +124,8 @@ public sealed class FfmpegVideoProcessor(string ffmpegPath) : IVideoProcessor
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start FFmpeg.");
 
-        var readErrors = process.StandardError.ReadToEndAsync();
+        // Drain stderr while FFmpeg exits, including when cancellation stops the process.
+        var readErrors = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
         try
         {
@@ -132,7 +145,7 @@ public sealed class FfmpegVideoProcessor(string ffmpegPath) : IVideoProcessor
                 }
             }
 
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsync(CancellationToken.None);
             _ = await readErrors;
             throw;
         }

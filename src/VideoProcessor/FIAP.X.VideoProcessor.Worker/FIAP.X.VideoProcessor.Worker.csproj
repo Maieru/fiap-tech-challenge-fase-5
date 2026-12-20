@@ -14,6 +14,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FIAP.X.VideoProcessor.Tests.Worker" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />
     <ProjectReference Include="../FIAP.X.VideoProcessor.Infrastructure/FIAP.X.VideoProcessor.Infrastructure.csproj" />
   </ItemGroup>

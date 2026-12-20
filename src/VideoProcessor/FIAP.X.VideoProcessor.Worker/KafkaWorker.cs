@@ -10,7 +10,7 @@ namespace FIAP.X.VideoProcessor.Worker;
 internal sealed record KafkaJobSettings(int TimeoutSeconds, int MaxAttempts);
 
 internal sealed class KafkaWorker(
-    KafkaVideoTransport transport,
+    IKafkaVideoTransport transport,
     ProcessVideoJob job,
     KafkaJobSettings settings,
     IHostApplicationLifetime lifetime,
@@ -76,7 +76,8 @@ internal sealed class KafkaWorker(
             await transport.PublishEventAsync(VideoMessage<VideoProcessingCompleted>.Create(command.VideoId,
                 new(result.Value.ZipPath, result.Value.FrameCount, DateTimeOffset.UtcNow)), stoppingToken);
 
-            logger.LogInformation("Video {VideoId} produced {FrameCount} frames.", command.VideoId, result.Value.FrameCount);
+            if (logger.IsEnabled(LogLevel.Information))
+                logger.LogInformation("Video {VideoId} produced {FrameCount} frames.", command.VideoId, result.Value.FrameCount);
 
             return;
         }
@@ -121,6 +122,7 @@ internal sealed class KafkaWorker(
                 return result;
 
             await Task.Delay(TimeSpan.FromSeconds(attempt), stoppingToken);
+            attempt++;
         }
     }
 }

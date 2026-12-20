@@ -42,7 +42,7 @@ if (args is ["--kafka"])
     _ = builder.Services.AddSingleton(new KafkaJobSettings(timeoutSeconds, maxAttempts));
 
     // Allow all attempts, retry delays and the broker's delivery timeout for both events.
-    _ = builder.Services.AddSingleton(_ => new KafkaVideoTransport(bootstrapServers, groupId,
+    _ = builder.Services.AddSingleton<IKafkaVideoTransport>(_ => new KafkaVideoTransport(bootstrapServers, groupId,
         ((timeoutSeconds * maxAttempts) + 60) * 1000));
 
     _ = builder.Services.AddSingleton<IAmazonS3>(_ =>

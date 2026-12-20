@@ -4,26 +4,56 @@ using System.Text.Json;
 
 namespace FIAP.X.VideoProcessor.Infrastructure;
 
-public sealed class KafkaVideoTransport(string bootstrapServers, string groupId, int maxPollIntervalMs) : IDisposable
+public interface IKafkaVideoTransport
 {
-    private readonly IConsumer<string, string> _consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
-    {
-        BootstrapServers = bootstrapServers,
-        GroupId = groupId,
-        AutoOffsetReset = AutoOffsetReset.Earliest,
-        EnableAutoCommit = false,
-        EnableAutoOffsetStore = false,
-        AllowAutoCreateTopics = false,
-        MaxPollIntervalMs = maxPollIntervalMs
-    }).Build();
+    void Subscribe();
+    ConsumeResult<string, string> Read(CancellationToken cancellationToken);
+    void Commit(ConsumeResult<string, string> record);
+    void Close();
+    Task PublishEventAsync<T>(VideoMessage<T> message, CancellationToken cancellationToken);
+    Task RejectAsync(ConsumeResult<string, string> record, string reason, CancellationToken cancellationToken);
+}
 
-    private readonly IProducer<string, string> _producer = new ProducerBuilder<string, string>(new ProducerConfig
+public sealed class KafkaVideoTransport : IKafkaVideoTransport, IDisposable
+{
+    private readonly IConsumer<string, string> _consumer;
+    private readonly IProducer<string, string> _producer;
+
+    public KafkaVideoTransport(string bootstrapServers, string groupId, int maxPollIntervalMs)
+        : this(CreateConsumer(bootstrapServers, groupId, maxPollIntervalMs), CreateProducer(bootstrapServers))
     {
-        BootstrapServers = bootstrapServers,
-        EnableIdempotence = true,
-        Acks = Acks.All,
-        MessageTimeoutMs = 15_000
-    }).Build();
+    }
+
+    internal KafkaVideoTransport(IConsumer<string, string> consumer, IProducer<string, string> producer)
+    {
+        _consumer = consumer;
+        _producer = producer;
+    }
+
+    private static IConsumer<string, string> CreateConsumer(string bootstrapServers, string groupId, int maxPollIntervalMs)
+    {
+        return new ConsumerBuilder<string, string>(new ConsumerConfig
+        {
+            BootstrapServers = bootstrapServers,
+            GroupId = groupId,
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false,
+            EnableAutoOffsetStore = false,
+            AllowAutoCreateTopics = false,
+            MaxPollIntervalMs = maxPollIntervalMs
+        }).Build();
+    }
+
+    private static IProducer<string, string> CreateProducer(string bootstrapServers)
+    {
+        return new ProducerBuilder<string, string>(new ProducerConfig
+        {
+            BootstrapServers = bootstrapServers,
+            EnableIdempotence = true,
+            Acks = Acks.All,
+            MessageTimeoutMs = 15_000
+        }).Build();
+    }
 
     public void Subscribe() => _consumer.Subscribe(VideoTopics.Commands);
 
