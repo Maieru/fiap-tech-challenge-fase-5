@@ -43,12 +43,20 @@ public sealed class ProjectReferenceTests
             _ => throw new InvalidOperationException($"No architecture rule is defined for layer '{layer}'.")
         };
 
-        return allowedLayers
+        var projectDirectory = Path.GetDirectoryName(projectPath)!;
+        var allowedProjects = allowedLayers
             .Select(allowedLayer => $"{projectName[..separator]}.{allowedLayer}")
             .Select(allowedProject => Path.GetFullPath(Path.Combine(
-                Path.GetDirectoryName(projectPath)!, "..", allowedProject, allowedProject + ".csproj")))
-            .Where(File.Exists)
-            .ToArray();
+                projectDirectory, "..", allowedProject, allowedProject + ".csproj")));
+
+        if (layer == "Application")
+        {
+            string[] sharedProjects = ["FIAP.X.Shared.Results", "FIAP.X.Shared.Messaging"];
+            allowedProjects = allowedProjects.Concat(sharedProjects.Select(sharedProject => Path.GetFullPath(Path.Combine(
+                projectDirectory, "..", "..", "Shared", sharedProject, sharedProject + ".csproj"))));
+        }
+
+        return allowedProjects.Where(File.Exists).ToArray();
     }
 
     private static async Task<string[]> GetProjectReferencesAsync(string projectPath, string configuration)

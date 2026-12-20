@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Shared/">
+    <Project Path="../Shared/FIAP.X.Shared.Messaging/FIAP.X.Shared.Messaging.csproj" />
+    <Project Path="../Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj" />
+  </Folder>
   <Project Path="FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj" />
   <Project Path="FIAP.X.VideoService.Application/FIAP.X.VideoService.Application.csproj" />
   <Project Path="FIAP.X.VideoService.Domain/FIAP.X.VideoService.Domain.csproj" />

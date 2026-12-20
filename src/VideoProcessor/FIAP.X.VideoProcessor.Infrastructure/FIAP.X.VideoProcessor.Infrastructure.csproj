@@ -6,6 +6,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" Version="4.0.17.3" />
+    <PackageReference Include="Confluent.Kafka" Version="2.13.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />
   </ItemGroup>
 </Project>

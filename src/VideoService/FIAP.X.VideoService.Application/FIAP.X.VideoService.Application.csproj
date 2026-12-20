@@ -6,6 +6,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Shared/FIAP.X.Shared.Messaging/FIAP.X.Shared.Messaging.csproj" />
+    <ProjectReference Include="../../Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj" />
     <ProjectReference Include="../FIAP.X.VideoService.Domain/FIAP.X.VideoService.Domain.csproj" />
   </ItemGroup>
 </Project>

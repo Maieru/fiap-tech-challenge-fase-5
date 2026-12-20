@@ -96,7 +96,7 @@ Cada grupo registra, por partição, a posição da próxima leitura (*offset*).
 | --- | --- |
 | Os pedidos se acumulam | A equipe monitora o atraso dos consumidores (*lag*) e aumenta as instâncias até o limite das partições. A retenção dos tópicos deve cobrir o maior período previsto de indisponibilidade e recuperação, pois registros podem expirar antes da leitura. |
 | O Kafka fica indisponível após o upload | O comando permanece na tabela de saída. O publicador tenta novamente e só marca o comando como enviado quando o Kafka confirma a gravação. |
-| O FFmpeg demora para concluir | O consumidor pausa a leitura da partição em uso e mantém o ciclo de consulta ao Kafka ativo enquanto o FFmpeg executa em paralelo. Assim, um vídeo longo não interrompe a comunicação com o grupo. |
+| O FFmpeg demora para concluir | Cada instância conclui um comando antes de ler o próximo. O Worker limita a duração de cada tentativa e dimensiona o [intervalo máximo entre leituras](https://docs.confluent.io/platform/current/clients/librdkafka/html/md_CONFIGURATION.html) para acomodar as tentativas e a publicação dos eventos. |
 | Um processador é interrompido | O Video Processor só avança o offset do comando após o Kafka confirmar a publicação do evento final. Se houver nova execução, ela grava o ZIP em uma chave exclusiva para evitar sobrescritas. |
 | Um evento chega mais de uma vez | O Video Service registra o `messageId` e atualiza o histórico na mesma transação. Só depois avança o offset. Para cada vídeo, aceita apenas o primeiro resultado final e agenda no máximo um aviso de falha. |
 | O processamento falha | O processador repete operações com falhas temporárias até um limite. Se esgotar as tentativas ou identificar um vídeo inválido, publica `VideoProcessingFailed`. |

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Shared/">
+    <Project Path="../Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj" />
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.API/FIAP.X.AuthService.Tests.API.csproj" />
     <Project Path="../../tests/AuthService/FIAP.X.AuthService.Tests.Application/FIAP.X.AuthService.Tests.Application.csproj" />

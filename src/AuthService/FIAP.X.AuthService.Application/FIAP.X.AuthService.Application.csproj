@@ -6,4 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../../Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj" />
+  </ItemGroup>
 </Project>
