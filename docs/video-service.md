@@ -29,7 +29,9 @@ $env:AWS_SECRET_ACCESS_KEY = 'fiap-local-development'
 dotnet run --project src/VideoService/FIAP.X.VideoService.API
 ```
 
-Envie o vídeo no primeiro terminal, onde você guardou o token.
+Em desenvolvimento, abra [Scalar](http://localhost:5127/scalar) e informe o JWT no campo de autenticação Bearer para testar as operações pela interface.
+
+Para testar pelo terminal, envie o vídeo onde você guardou o token.
 
 ```powershell
 curl.exe -i -H "Authorization: Bearer $token" -F "video=@./video.mp4" http://localhost:5127/videos
@@ -41,4 +43,4 @@ Para baixar o original, defina `$videoId` com o valor retornado pelo upload e us
 curl.exe --fail -H "Authorization: Bearer $token" -OJ "http://localhost:5127/videos/$videoId"
 ```
 
-O Compose também pode executar a API na porta `15127`. Nesse caso, configure um emissor de JWT com as variáveis `Authentication__Schemes__Bearer__*` encaminhadas ao contêiner. O limite do arquivo é de 100 MiB.
+O Compose executa o Video Service em `Development` por padrão, com o [Scalar na porta 15127](http://127.0.0.1:15127/scalar). Para usar outro ambiente, defina `FIAP_VIDEO_SERVICE_ENVIRONMENT` antes de iniciar o Compose. Configure um emissor de JWT com as variáveis `Authentication__Schemes__Bearer__*` encaminhadas ao contêiner para testar as operações autenticadas. O limite do arquivo é de 100 MiB.

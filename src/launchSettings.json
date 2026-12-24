@@ -3,12 +3,17 @@
     "Docker Compose": {
       "commandName": "DockerCompose",
       "commandVersion": "1.0",
+      "composeLaunchAction": "LaunchBrowser",
+      "composeLaunchServiceName": "video-service",
+      "composeLaunchUrl": "{Scheme}://localhost:{ServicePort}",
       "serviceActions": {
         "kafka": "StartWithoutDebugging",
         "kafka-init": "StartWithoutDebugging",
         "minio": "StartWithoutDebugging",
         "minio-init": "StartWithoutDebugging",
-        "video-processor": "StartDebugging"
+        "video-processor": "StartDebugging",
+        "postgres": "StartWithoutDebugging",
+        "video-service": "StartDebugging"
       }
     }
   }

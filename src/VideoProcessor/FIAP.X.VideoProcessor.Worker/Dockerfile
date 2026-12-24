@@ -10,8 +10,9 @@ RUN dotnet restore VideoProcessor/FIAP.X.VideoProcessor.Worker/FIAP.X.VideoProce
 
 COPY Shared/ Shared/
 COPY VideoProcessor/ VideoProcessor/
+ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish VideoProcessor/FIAP.X.VideoProcessor.Worker/FIAP.X.VideoProcessor.Worker.csproj \
-    --configuration Release --no-restore --output /app/publish
+    --configuration "$BUILD_CONFIGURATION" --no-restore --output /app/publish
 
 FROM mcr.microsoft.com/dotnet/runtime:10.0-noble
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*

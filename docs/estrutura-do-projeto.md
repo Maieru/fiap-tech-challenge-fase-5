@@ -10,10 +10,12 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 ├── docs/
 │   ├── Enunciado/
 │   ├── codigo-original.md
+│   ├── como-criar-um-caso-de-uso.md
 │   ├── estrutura-do-projeto.md
 │   ├── separacao-dos-microsservicos.md
 │   ├── tecnologias.md
-│   └── video-processor.md
+│   ├── video-processor.md
+│   └── video-service.md
 ├── src/
 │   ├── FIAP.X.slnx
 │   ├── AuthService/
@@ -37,7 +39,7 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 
 Cada projeto segue o nome `FIAP.X.<Serviço>.<Camada>`. Por exemplo, o domínio do Video Service fica em `src/VideoService/FIAP.X.VideoService.Domain/`.
 
-O [guia do Video Service](video-service.md) mostra como testar o upload e verificar o registro `Pending`.
+Consulte [Como criar um caso de uso](como-criar-um-caso-de-uso.md) para acompanhar a implementação desde a entidade de domínio até a action e os testes. O [guia do Video Service](video-service.md) mostra como testar o upload e verificar o registro `Pending`.
 
 ## Camadas e referências
 
