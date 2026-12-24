@@ -2,6 +2,7 @@ using FIAP.X.Shared.Results;
 using FIAP.X.VideoService.API.Extensions;
 using FIAP.X.VideoService.Application;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
+using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,14 @@ public sealed class UploadVideoForm
 [Route("videos")]
 public sealed class VideosController : AuthController
 {
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<ListVideosResponse>> List([FromServices] IListVideosUseCase listVideosUseCase, CancellationToken cancellationToken)
+    {
+        var result = await listVideosUseCase.ExecuteAsync(new ListVideosCommand { OwnerId = UserId }, cancellationToken);
+        return result.ToActionResult(this);
+    }
+
     [HttpGet("{videoId}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/octet-stream")]

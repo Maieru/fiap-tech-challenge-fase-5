@@ -13,13 +13,27 @@ namespace FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
 
 public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> logger) : IVideoRepository
 {
+    public async Task<IReadOnlyList<Video>> ListByOwnerAsync(string ownerId, CancellationToken cancellationToken = default)
+    {
+        var entities = await db.Videos.AsNoTracking()
+            .Where(video => video.OwnerId == ownerId)
+            .OrderByDescending(video => video.UploadedAt)
+            .ThenByDescending(video => video.Id)
+            .ToListAsync(cancellationToken);
+
+        return entities.ConvertAll(MapVideo);
+    }
+
     public async Task<Video?> GetByIdForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken = default)
     {
         var entity = await db.Videos.AsNoTracking()
             .SingleOrDefaultAsync(video => video.Id == videoId && video.OwnerId == ownerId, cancellationToken);
-        if (entity is null)
-            return null;
 
+        return entity is null ? null : MapVideo(entity);
+    }
+
+    private static Video MapVideo(VideoEntity entity)
+    {
         var video = VideoMapper.ToDomain(entity);
         if (!video.IsSuccess)
             throw new InvalidOperationException(video.Error.Description);

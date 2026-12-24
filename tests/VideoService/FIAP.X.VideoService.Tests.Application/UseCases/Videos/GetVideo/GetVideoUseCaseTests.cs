@@ -56,6 +56,9 @@ public sealed class GetVideoUseCaseTests
 
     private sealed class TestRepository(Video video) : IVideoRepository
     {
+        public Task<IReadOnlyList<Video>> ListByOwnerAsync(string ownerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<Video?> GetByIdForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken)
         {
             return Task.FromResult(video.Id == videoId && video.OwnerId == ownerId ? video : null);

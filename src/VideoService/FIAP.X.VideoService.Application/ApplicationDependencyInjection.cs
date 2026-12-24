@@ -1,4 +1,5 @@
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
+using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,6 +10,7 @@ public static class ApplicationDependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IGetVideoUseCase, GetVideoUseCase>();
+        services.AddScoped<IListVideosUseCase, ListVideosUseCase>();
         services.AddScoped<IUploadVideoUseCase, UploadVideoUseCase>();
         return services;
     }
