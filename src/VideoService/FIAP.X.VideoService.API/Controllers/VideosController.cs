@@ -2,6 +2,7 @@ using FIAP.X.Shared.Results;
 using FIAP.X.VideoService.API.Extensions;
 using FIAP.X.VideoService.Application;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
+using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoZip;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,17 @@ public sealed class VideosController : AuthController
     {
         var result = await getVideoUseCase.ExecuteAsync(new GetVideoCommand { VideoId = videoId, OwnerId = UserId }, cancellationToken);
         return result.ToActionResult(this, video => File(video.Content, "application/octet-stream", video.FileName));
+    }
+
+    [HttpGet("{videoId}/download")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<Stream>(StatusCodes.Status200OK, "application/zip")]
+    [ProducesResponseType<Error>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<Error>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Download(Guid videoId, [FromServices] IGetVideoZipUseCase getVideoZipUseCase, CancellationToken cancellationToken)
+    {
+        var result = await getVideoZipUseCase.ExecuteAsync(new GetVideoZipCommand { VideoId = videoId, OwnerId = UserId }, cancellationToken);
+        return result.ToActionResult(this, zip => File(zip.Content, "application/zip", zip.FileName));
     }
 
     [HttpPost]

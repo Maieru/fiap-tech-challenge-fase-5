@@ -12,6 +12,7 @@ public sealed class Video
     public DateTimeOffset UploadedAt { get; }
     public VideoProcessing Processing { get; private set; }
     public VideoStatus Status => Processing.Status;
+    public string? DownloadableZipPath => Status == VideoStatus.Completed ? Processing.ZipPath : null;
 
     private Video(Guid id, string ownerId, string originalName, string objectKey, long sizeBytes, DateTimeOffset uploadedAt, VideoProcessing processing)
     {

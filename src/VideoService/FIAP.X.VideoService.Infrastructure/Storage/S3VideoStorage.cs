@@ -1,10 +1,10 @@
-using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
 using FIAP.X.Shared.Results;
 using FIAP.X.VideoService.Application.Abstractions;
 using Microsoft.Extensions.Logging;
+using System.Net;
 
 namespace FIAP.X.VideoService.Infrastructure.Storage;
 
@@ -33,7 +33,7 @@ public sealed class S3VideoStorage(IAmazonS3 client, string bucket, ILogger<S3Vi
         catch (Exception error) when (error is AmazonServiceException or HttpRequestException or IOException)
         {
             logger.LogError(error, "Could not open video object {ObjectKey}.", key);
-            return Result<Stream>.Failure(Error.InternalServerError("The original video could not be read."));
+            return Result<Stream>.Failure(Error.InternalServerError("The requested file could not be read."));
         }
     }
 

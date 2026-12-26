@@ -8,6 +8,18 @@ Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se 
 
 `GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no MinIO. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
 
+## Baixar o ZIP processado
+
+`GET /videos/{videoId}/download` entrega ao proprietário o ZIP de imagens quando o vídeo está em `Completed`. A resposta é um anexo `application/zip` com a extensão do nome original trocada por `.zip`. Por exemplo, `aula.mp4` gera `aula.zip`.
+
+Com o token e o ID do vídeo, execute no Compose local:
+
+```powershell
+curl.exe --fail -H "Authorization: Bearer $token" -OJ "http://127.0.0.1:15127/videos/$videoId/download"
+```
+
+A API retorna `409 Conflict` se o processamento estiver pendente, em andamento, tiver falhado ou não houver uma chave de ZIP registrada. Um vídeo inexistente, de outro usuário ou com o arquivo ausente no armazenamento retorna `404 Not Found`.
+
 ## Processamento assíncrono
 
 O [OutboxPublisherWorker](../src/VideoService/FIAP.X.VideoService.Infrastructure/Messaging/OutboxPublisherWorker.cs) publica o comando em `video.commands` com o ID do vídeo como chave. O worker bloqueia uma linha por vez e só preenche `PublishedAt` após a confirmação do Kafka. Se a publicação falhar, a linha continua pendente para outra tentativa.
