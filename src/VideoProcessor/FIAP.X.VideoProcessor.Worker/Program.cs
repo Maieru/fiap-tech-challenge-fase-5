@@ -1,6 +1,7 @@
 using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
+using FIAP.X.Shared.Observability;
 using FIAP.X.VideoProcessor.Application;
 using FIAP.X.VideoProcessor.Infrastructure;
 using FIAP.X.VideoProcessor.Worker;
@@ -18,6 +19,7 @@ if (args.Length == 0 || args is ["--help"] or ["-h"])
 
 var ffmpegPath = Environment.GetEnvironmentVariable("FFMPEG_PATH") ?? "ffmpeg";
 var builder = Host.CreateApplicationBuilder();
+builder.AddOpenTelemetry(WorkerTelemetry.ServiceName);
 builder.Services.AddSingleton<IVideoProcessor>(new FfmpegVideoProcessor(ffmpegPath));
 
 if (args is ["--kafka"])

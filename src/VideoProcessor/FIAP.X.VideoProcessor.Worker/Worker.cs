@@ -10,9 +10,11 @@ internal sealed class Worker(LocalVideoJob job, IVideoProcessor videoProcessor, 
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        using var activity = WorkerTelemetry.Activities.StartActivity("video.process");
         try
         {
             var result = await videoProcessor.ProcessAsync(job.VideoPath, job.ArchivePath, stoppingToken);
+            WorkerTelemetry.RecordResult(activity, result.IsSuccess ? "completed" : "failed");
 
             if (!result.IsSuccess)
             {
@@ -32,6 +34,7 @@ internal sealed class Worker(LocalVideoJob job, IVideoProcessor videoProcessor, 
         }
         catch (Exception error)
         {
+            WorkerTelemetry.RecordResult(activity, "failed");
             logger.LogError(error, "Failed to process {VideoPath}.", job.VideoPath);
         }
         finally

@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Shared/FIAP.X.Shared.Observability/FIAP.X.Shared.Observability.csproj" />
     <ProjectReference Include="../FIAP.X.AuthService.Application/FIAP.X.AuthService.Application.csproj" />
     <ProjectReference Include="../FIAP.X.AuthService.Infrastructure/FIAP.X.AuthService.Infrastructure.csproj" />
   </ItemGroup>

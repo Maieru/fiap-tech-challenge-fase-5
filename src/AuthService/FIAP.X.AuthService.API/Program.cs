@@ -1,10 +1,12 @@
 using FIAP.X.AuthService.Application;
 using FIAP.X.AuthService.Infrastructure;
 using FIAP.X.AuthService.Infrastructure.Persistence;
+using FIAP.X.Shared.Observability;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddOpenTelemetry("auth-service");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();

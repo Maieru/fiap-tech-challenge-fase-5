@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Shared/">
     <Project Path="../Shared/FIAP.X.Shared.Messaging/FIAP.X.Shared.Messaging.csproj" />
+    <Project Path="../Shared/FIAP.X.Shared.Observability/FIAP.X.Shared.Observability.csproj" />
     <Project Path="../Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj" />
   </Folder>
   <Project Path="FIAP.X.VideoProcessor.Application/FIAP.X.VideoProcessor.Application.csproj" />

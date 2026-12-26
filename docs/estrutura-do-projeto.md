@@ -1,6 +1,6 @@
 # FIAP X — Estrutura do projeto
 
-O repositório reúne três microsserviços em C# e .NET 10. A solução geral [`src/FIAP.X.slnx`](../src/FIAP.X.slnx) agrupa os **11 projetos dos serviços**, as bibliotecas compartilhadas de resultados e mensageria e os **12 projetos xUnit**. Cada microsserviço também tem uma solução própria.
+O repositório reúne três microsserviços em C# e .NET 10. A solução geral [`src/FIAP.X.slnx`](../src/FIAP.X.slnx) agrupa os **11 projetos dos serviços**, as bibliotecas compartilhadas de resultados, mensageria e observabilidade e os **12 projetos xUnit**. Cada microsserviço também tem uma solução própria.
 
 ## Organização do repositório
 
@@ -20,6 +20,7 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 │   ├── FIAP.X.slnx
 │   ├── AuthService/
 │   ├── Frontend/
+│   ├── observability/
 │   ├── Shared/
 │   ├── VideoService/
 │   ├── VideoProcessor/
@@ -53,6 +54,8 @@ As regras abaixo tratam de referências diretas entre projetos .NET, expressas p
 | `Infrastructure` | Implementações de persistência, mensageria e armazenamento | `Application` e `Domain` |
 | `API` | Endpoints HTTP e configuração da aplicação | Sem restrição por camada |
 | `Worker` | Processo em segundo plano e configuração do processador | Sem restrição por camada |
+
+As APIs e o Worker registram a [configuração compartilhada do OpenTelemetry](../src/Shared/FIAP.X.Shared.Observability/OpenTelemetryConfiguration.cs) no `Program.cs`. Consulte o [guia de monitoramento](monitoramento.md) para verificar a telemetria no Grafana.
 
 ## Result pattern
 

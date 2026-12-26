@@ -2,6 +2,7 @@ using FIAP.X.Shared.Messaging;
 using FIAP.X.Shared.Results;
 using FIAP.X.VideoProcessor.Application;
 using FIAP.X.VideoProcessor.Infrastructure;
+using System.Diagnostics;
 using KafkaCommand = Confluent.Kafka.ConsumeResult<string, string>;
 using KafkaException = Confluent.Kafka.KafkaException;
 
@@ -56,17 +57,20 @@ internal sealed class KafkaWorker(
 
     private async Task HandleAsync(KafkaCommand record, CancellationToken stoppingToken)
     {
+        using var activity = WorkerTelemetry.Activities.StartActivity("video.commands process", ActivityKind.Consumer);
         var parsed = VideoCommandReader.Read(record.Message?.Key, record.Message?.Value);
 
         if (!parsed.IsSuccess)
         {
             await transport.RejectAsync(record, parsed.Error.Description, stoppingToken);
+            WorkerTelemetry.RecordResult(activity, "rejected");
             logger.LogWarning("Sent invalid command at {Offset} to {Topic}.", record.TopicPartitionOffset,
                 VideoTopics.InvalidCommands);
             return;
         }
 
         var command = parsed.Value;
+        activity?.SetTag("video.id", command.VideoId.ToString());
         await transport.PublishEventAsync(VideoMessage<VideoProcessingStarted>.Create(command.VideoId, new(DateTimeOffset.UtcNow)), stoppingToken);
 
         var result = await ProcessWithRetriesAsync(command, stoppingToken);
@@ -75,6 +79,7 @@ internal sealed class KafkaWorker(
         {
             await transport.PublishEventAsync(VideoMessage<VideoProcessingCompleted>.Create(command.VideoId,
                 new(result.Value.ZipPath, result.Value.FrameCount, DateTimeOffset.UtcNow)), stoppingToken);
+            WorkerTelemetry.RecordResult(activity, "completed");
 
             if (logger.IsEnabled(LogLevel.Information))
                 logger.LogInformation("Video {VideoId} produced {FrameCount} frames.", command.VideoId, result.Value.FrameCount);
@@ -91,6 +96,7 @@ internal sealed class KafkaWorker(
 
         await transport.PublishEventAsync(VideoMessage<VideoProcessingFailed>.Create(command.VideoId,
             new(result.Error.Code.ToString(), reason, DateTimeOffset.UtcNow)), stoppingToken);
+        WorkerTelemetry.RecordResult(activity, "failed");
     }
 
     private async Task<Result<ProcessedVideo>> ProcessWithRetriesAsync(VideoMessage<ProcessVideo> command, CancellationToken stoppingToken)

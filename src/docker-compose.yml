@@ -1,4 +1,52 @@
+x-telemetry: &telemetry
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+  OTEL_METRIC_EXPORT_INTERVAL: "10000"
+  Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+
 services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.145.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./observability/collector.yaml:/etc/otelcol/config.yaml:ro
+
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  loki:
+    image: grafana/loki:3.6.4
+    volumes:
+      - loki-data:/loki
+
+  tempo:
+    image: grafana/tempo:2.9.0
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+
+  grafana:
+    image: grafana/grafana:12.4.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${FIAP_GRAFANA_PASSWORD:-fiap-local-development}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/fiap-x.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+
   frontend:
     build: ./Frontend
     ports:
@@ -9,6 +57,8 @@ services:
     environment:
       AUTH_API_URL: http://auth-service:8080
       VIDEO_API_URL: http://video-service:8080
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      VITE_OTEL_ENABLED: "true"
     volumes:
       - ./Frontend/src:/app/src:ro
       - ./Frontend/public:/app/public:ro
@@ -97,6 +147,8 @@ services:
       minio-init:
         condition: service_completed_successfully
     environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: video-processor
       Kafka__BootstrapServers: kafka:9092
       Storage__ServiceUrl: http://minio:9000
       Storage__Bucket: ${FIAP_VIDEO_BUCKET:-fiap-videos}
@@ -132,6 +184,8 @@ services:
       auth-postgres:
         condition: service_healthy
     environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: auth-service
       ASPNETCORE_ENVIRONMENT: ${FIAP_AUTH_SERVICE_ENVIRONMENT:-Development}
       ConnectionStrings__Auth: Host=auth-postgres;Database=auth_db;Username=${FIAP_AUTH_POSTGRES_USER:-fiap-auth};Password=${FIAP_AUTH_POSTGRES_PASSWORD:-fiap-auth-development}
       Database__MigrateOnStartup: "true"
@@ -169,6 +223,8 @@ services:
       minio-init:
         condition: service_completed_successfully
     environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: video-service
       ASPNETCORE_ENVIRONMENT: ${FIAP_VIDEO_SERVICE_ENVIRONMENT:-Development}
       Kafka__BootstrapServers: kafka:9092
       ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
@@ -185,6 +241,10 @@ services:
       Authentication__Schemes__Bearer__SigningKeys__0__Value: ZmlhcC14LWxvY2FsLWRlYnVnLW9ubHktand0LXNpZ25pbmcta2V5
 
 volumes:
+  prometheus-data:
+  loki-data:
+  tempo-data:
+  grafana-data:
   kafka-data:
   minio-data:
   auth-postgres-data:

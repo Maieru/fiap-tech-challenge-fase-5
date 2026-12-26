@@ -14,6 +14,7 @@ WORKDIR /src
 COPY ["VideoService/FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj","VideoService/FIAP.X.VideoService.API/"]
 COPY ["VideoService/FIAP.X.VideoService.Application/FIAP.X.VideoService.Application.csproj","VideoService/FIAP.X.VideoService.Application/"]
 COPY ["Shared/FIAP.X.Shared.Messaging/FIAP.X.Shared.Messaging.csproj","Shared/FIAP.X.Shared.Messaging/"]
+COPY Shared/FIAP.X.Shared.Observability/FIAP.X.Shared.Observability.csproj Shared/FIAP.X.Shared.Observability/
 COPY ["Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj","Shared/FIAP.X.Shared.Results/"]
 COPY ["VideoService/FIAP.X.VideoService.Domain/FIAP.X.VideoService.Domain.csproj","VideoService/FIAP.X.VideoService.Domain/"]
 COPY ["VideoService/FIAP.X.VideoService.Infrastructure/FIAP.X.VideoService.Infrastructure.csproj","VideoService/FIAP.X.VideoService.Infrastructure/"]

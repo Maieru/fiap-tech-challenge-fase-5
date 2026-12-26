@@ -14,6 +14,7 @@ ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["AuthService/FIAP.X.AuthService.API/FIAP.X.AuthService.API.csproj","AuthService/FIAP.X.AuthService.API/"]
 COPY ["AuthService/FIAP.X.AuthService.Application/FIAP.X.AuthService.Application.csproj","AuthService/FIAP.X.AuthService.Application/"]
+COPY Shared/FIAP.X.Shared.Observability/FIAP.X.Shared.Observability.csproj Shared/FIAP.X.Shared.Observability/
 COPY ["Shared/FIAP.X.Shared.Results/FIAP.X.Shared.Results.csproj","Shared/FIAP.X.Shared.Results/"]
 COPY ["AuthService/FIAP.X.AuthService.Domain/FIAP.X.AuthService.Domain.csproj","AuthService/FIAP.X.AuthService.Domain/"]
 COPY ["AuthService/FIAP.X.AuthService.Infrastructure/FIAP.X.AuthService.Infrastructure.csproj","AuthService/FIAP.X.AuthService.Infrastructure/"]

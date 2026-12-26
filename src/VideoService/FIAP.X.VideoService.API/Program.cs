@@ -1,3 +1,4 @@
+using FIAP.X.Shared.Observability;
 using FIAP.X.VideoService.Application;
 using FIAP.X.VideoService.Infrastructure;
 using FIAP.X.VideoService.Infrastructure.Persistence;
@@ -7,6 +8,7 @@ using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddOpenTelemetry("video-service");
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>

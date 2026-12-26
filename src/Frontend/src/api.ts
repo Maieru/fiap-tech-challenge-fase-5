@@ -1,3 +1,5 @@
+import { fetchWithTelemetry } from './observability'
+
 export type Session = { accessToken: string; expiresAt: string; email: string }
 export type Video = {
   videoId: string
@@ -16,7 +18,7 @@ export class ApiError extends Error {
 async function request(path: string, options: RequestInit, token?: string) {
   const headers = new Headers(options.headers)
   if (token) headers.set('Authorization', 'Bearer ' + token)
-  const response = await fetch(path, { ...options, headers })
+  const response = await fetchWithTelemetry(path, { ...options, headers })
   if (!response.ok) throw new ApiError(response.status)
   return response
 }
