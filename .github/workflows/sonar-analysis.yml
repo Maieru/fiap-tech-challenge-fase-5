@@ -43,12 +43,21 @@ jobs:
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
       - name: Build and analyze
-        shell: powershell
+        shell: pwsh
         run: |
+          # Use absolute paths because the JS sensor runs from the docker-compose module (src).
+          $lcov = (Resolve-Path -LiteralPath 'src/Frontend/coverage/lcov.info' -ErrorAction Stop).Path
+          $report = Get-Content -LiteralPath $lcov
+          if (-not ($report -match '^SF:')) { throw 'No source files in frontend coverage report.' }
+          $report | ForEach-Object {
+            if ($_ -match '^SF:(.+)$') {
+              'SF:' + (Resolve-Path -LiteralPath $Matches[1] -ErrorAction Stop).Path.Replace('\', '/')
+            } else { $_ }
+          } | Set-Content -LiteralPath $lcov -Encoding UTF8
           & "$env:USERPROFILE\.sonar\cache\scanner\dotnet-sonarscanner" begin /k:"Maieru_fiap-tech-challenge-fase-5" /o:"maieru" /d:sonar.token="${{ steps.auth.outputs.sonar-token }}" `
             '/d:sonar.exclusions=docs/Enunciado/C?digo Original/**,**/Migrations/**' `
             '/d:sonar.cs.vscoveragexml.reportsPaths=TestResults/**/*.xml' `
-            '/d:sonar.javascript.lcov.reportPaths=src/Frontend/coverage/lcov.info'
+            "/d:sonar.javascript.lcov.reportPaths=$lcov"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build ./src/FIAP.X.slnx
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

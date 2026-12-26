@@ -33,7 +33,7 @@ export function Access({ create, expired, onLogin }: Props) {
       }
       const session = await login(address, password)
       onLogin(session)
-      navigate('/enviar', { replace: true })
+      await navigate('/enviar', { replace: true })
     } catch (reason) {
       const status = reason instanceof ApiError ? reason.status : 0
       if (created) {

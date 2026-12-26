@@ -66,6 +66,15 @@ test.each([
   expect(sessionStorage.length).toBe(0)
 })
 
+test('recusa uma senha só com espaços antes de chamar a API', () => {
+  open('/cadastro', false)
+  credentials()
+  fireEvent.change(screen.getByLabelText('Senha'), { target: { value: ' '.repeat(12) } })
+  click('Criar conta')
+  expect(screen.getByRole('alert').textContent).toContain('apenas espaços')
+  expect(request).not.toHaveBeenCalled()
+})
+
 test('evita repetir o cadastro se o login automático falhar', async () => {
   request.mockResolvedValueOnce(new Response()).mockRejectedValueOnce(new TypeError())
   open('/cadastro', false)
@@ -78,6 +87,9 @@ test('evita repetir o cadastro se o login automático falhar', async () => {
 test('valida os arquivos antes de enviar e permite remover a seleção', () => {
   open('/enviar')
   const input = screen.getByLabelText('Arquivo de vídeo')
+  const picker = vi.spyOn(input, 'click')
+  click('Selecionar vídeo')
+  expect(picker).toHaveBeenCalledOnce()
   const dropzone = input.parentElement!
   fireEvent.dragOver(dropzone)
   expect(screen.getByText('Solte o vídeo aqui')).toBeTruthy()

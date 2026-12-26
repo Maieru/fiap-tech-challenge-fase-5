@@ -47,7 +47,7 @@ export function Upload({ token, handleError }: VideoPageProps) {
     setBusy(true)
     try {
       await uploadVideo(token, file, controller.signal)
-      navigate('/historico', { state: { uploaded: true } })
+      await navigate('/historico', { state: { uploaded: true } })
     } catch (reason) {
       if (controller.signal.aborted) return
       const status = reason instanceof ApiError ? reason.status : 0
