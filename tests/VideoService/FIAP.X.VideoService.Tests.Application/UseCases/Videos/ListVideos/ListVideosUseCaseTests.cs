@@ -64,6 +64,9 @@ public sealed class ListVideosUseCaseTests
     {
         public CancellationToken? ReceivedToken { get; private set; }
 
+        public Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<Video>> ListByOwnerAsync(string ownerId, CancellationToken cancellationToken)
         {
             ReceivedToken = cancellationToken;

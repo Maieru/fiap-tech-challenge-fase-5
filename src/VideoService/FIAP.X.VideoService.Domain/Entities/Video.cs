@@ -10,9 +10,10 @@ public sealed class Video
     public string ObjectKey { get; }
     public long SizeBytes { get; }
     public DateTimeOffset UploadedAt { get; }
-    public VideoStatus Status { get; }
+    public VideoProcessing Processing { get; private set; }
+    public VideoStatus Status => Processing.Status;
 
-    private Video(Guid id, string ownerId, string originalName, string objectKey, long sizeBytes, DateTimeOffset uploadedAt, VideoStatus status)
+    private Video(Guid id, string ownerId, string originalName, string objectKey, long sizeBytes, DateTimeOffset uploadedAt, VideoProcessing processing)
     {
         Id = id;
         OwnerId = ownerId;
@@ -20,17 +21,29 @@ public sealed class Video
         ObjectKey = objectKey;
         SizeBytes = sizeBytes;
         UploadedAt = uploadedAt;
-        Status = status;
+        Processing = processing;
     }
 
     public static Video Create(Guid id, string ownerId, string originalName, string objectKey, long sizeBytes, DateTimeOffset uploadedAt)
     {
-        return new Video(id, ownerId, originalName, objectKey, sizeBytes, uploadedAt, VideoStatus.Pending);
+        return new Video(id, ownerId, originalName, objectKey, sizeBytes, uploadedAt, new VideoProcessing(VideoStatus.Pending));
     }
 
     public static Video Rehydrate(Guid id, string ownerId, string originalName, string objectKey, long sizeBytes, DateTimeOffset uploadedAt,
-        VideoStatus status)
+        VideoProcessing processing)
     {
-        return new Video(id, ownerId, originalName, objectKey, sizeBytes, uploadedAt, status);
+        return new Video(id, ownerId, originalName, objectKey, sizeBytes, uploadedAt, processing);
+    }
+
+    public bool ApplyProcessingUpdate(VideoProcessing update)
+    {
+        if (Status is VideoStatus.Completed or VideoStatus.Failed || update.MessageId == Processing.MessageId)
+            return false;
+
+        if (update.Status == VideoStatus.Pending || update.Status == Status)
+            return false;
+
+        Processing = update;
+        return true;
     }
 }

@@ -7,11 +7,14 @@
 
   <ItemGroup>
     <PackageReference Include="AWSSDK.S3" Version="4.0.17.3" />
+    <PackageReference Include="Confluent.Kafka" Version="2.13.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.12" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="FIAP.X.VideoService.Tests.Infrastructure" />
     <ProjectReference Include="../FIAP.X.VideoService.Application/FIAP.X.VideoService.Application.csproj" />
   </ItemGroup>
 </Project>

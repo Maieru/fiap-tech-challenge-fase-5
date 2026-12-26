@@ -32,7 +32,7 @@ services:
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
-        for topic in video.commands video.events video.commands.dlq; do
+        for topic in video.commands video.events video.commands.dlq video.events.dlq; do
           /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
             --create --if-not-exists --topic "$$topic" --partitions 2 --replication-factor 1
         done
@@ -150,10 +150,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
       minio-init:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: ${FIAP_VIDEO_SERVICE_ENVIRONMENT:-Development}
+      Kafka__BootstrapServers: kafka:9092
       ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
       Database__MigrateOnStartup: "true"
       Storage__ServiceUrl: http://minio:9000

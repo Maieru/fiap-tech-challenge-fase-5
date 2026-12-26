@@ -66,6 +66,7 @@ Os tipos e os nomes dos tópicos ficam em [FIAP.X.Shared.Messaging](../src/Share
 | `video.commands` | `ProcessVideo` com a chave do original e a data do pedido |
 | `video.events` | `VideoProcessingStarted`, seguido de `VideoProcessingCompleted` ou `VideoProcessingFailed` |
 | `video.commands.dlq` | Registro inválido com chave, valor, partição, offset e motivo da rejeição |
+| `video.events.dlq` | Eventos rejeitados pelo Video Service e motivo da rejeição |
 
 Cada instância processa um vídeo por vez. O padrão é de até três tentativas para erros transitórios, com cinco minutos por tentativa. Esses limites podem ser alterados com `Kafka__MaxAttempts` e `Kafka__JobTimeoutSeconds`. O grupo padrão é `video-processor` e pode ser configurado com `Kafka__GroupId`.
 

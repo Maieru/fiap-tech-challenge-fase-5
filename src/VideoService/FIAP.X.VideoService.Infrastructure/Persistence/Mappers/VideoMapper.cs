@@ -17,7 +17,11 @@ public static class VideoMapper
             ObjectKey = video.ObjectKey,
             SizeBytes = video.SizeBytes,
             UploadedAt = video.UploadedAt,
-            Status = video.Status.ToString()
+            Status = video.Status.ToString(),
+            LastEventId = video.Processing.MessageId,
+            ZipPath = video.Processing.ZipPath,
+            FrameCount = video.Processing.FrameCount,
+            FailureReason = video.Processing.FailureReason
         };
     }
 
@@ -26,7 +30,8 @@ public static class VideoMapper
         if (entity.Id == Guid.Empty || !Enum.TryParse<VideoStatus>(entity.Status, out var status) || !Enum.IsDefined(status))
             return Result<Video>.Failure(Error.InternalServerError("The stored video has an invalid identifier or status."));
 
-        var video = Video.Rehydrate(entity.Id, entity.OwnerId, entity.OriginalName, entity.ObjectKey, entity.SizeBytes, entity.UploadedAt, status);
+        var processing = new VideoProcessing(status, entity.LastEventId, entity.ZipPath, entity.FrameCount, entity.FailureReason);
+        var video = Video.Rehydrate(entity.Id, entity.OwnerId, entity.OriginalName, entity.ObjectKey, entity.SizeBytes, entity.UploadedAt, processing);
         return Result<Video>.Success(video);
     }
 }

@@ -8,6 +8,20 @@ Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se 
 
 `GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no MinIO. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
 
+## Processamento assíncrono
+
+O [OutboxPublisherWorker](../src/VideoService/FIAP.X.VideoService.Infrastructure/Messaging/OutboxPublisherWorker.cs) publica o comando em `video.commands` com o ID do vídeo como chave. O worker bloqueia uma linha por vez e só preenche `PublishedAt` após a confirmação do Kafka. Se a publicação falhar, a linha continua pendente para outra tentativa.
+
+O [VideoEventsConsumerWorker](../src/VideoService/FIAP.X.VideoService.Infrastructure/Messaging/VideoEventsConsumerWorker.cs) lê `video.events` no grupo `video-service`. O caso de uso `ApplyVideoEvent` valida o evento e aplica a mudança ao vídeo.
+
+| Evento | Status em `GET /videos` | Dados gravados no banco |
+| --- | --- | --- |
+| `VideoProcessingStarted` | `Processing` | ID do evento |
+| `VideoProcessingCompleted` | `Completed` | ID do evento, chave do ZIP e quantidade de imagens |
+| `VideoProcessingFailed` | `Failed` | ID do evento e motivo da falha |
+
+O primeiro resultado final prevalece. Se uma mensagem for entregue novamente ou o início chegar depois da conclusão, o vídeo mantém o resultado. O consumidor confirma a leitura após a operação no banco. Eventos inválidos ou de vídeos ausentes vão para `video.events.dlq` antes da confirmação. Em falhas de infraestrutura, o consumidor retoma a leitura a partir do último offset confirmado.
+
 ## Listar os vídeos do usuário
 
 `GET /videos` consulta o histórico do proprietário identificado pela claim `sub` do JWT. A API retorna `200 OK` com os envios em ordem decrescente de data, usando o ID em ordem decrescente para desempatar. Se o usuário ainda não tiver vídeos, o corpo será `{"videos":[]}`.
@@ -28,7 +42,16 @@ Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se 
 
 ## Experimentar no ambiente local
 
-Para testar com uma conta no Compose, siga o [guia do Auth Service](auth-service.md). Ele mostra como criar uma conta, fazer login e consultar `GET /videos` na porta 15127.
+Inicie o Compose completo para incluir o Video Processor. Siga o [guia do Auth Service](auth-service.md#criar-uma-conta-e-consultar-os-vídeos) para obter `$token` e envie um MP4 válido. Repita a consulta ao histórico para acompanhar o resultado.
+
+```powershell
+docker compose -f src/docker-compose.yml up -d --build
+# Após o login
+curl.exe -i -H "Authorization: Bearer $token" -F "video=@./video.mp4" http://127.0.0.1:15127/videos
+curl.exe -H "Authorization: Bearer $token" http://127.0.0.1:15127/videos
+```
+
+O Compose define `Kafka__BootstrapServers=kafka:9092`. Para depurar o Video Service com `dotnet run`, inicie as dependências com `docker compose -f src/docker-compose.yml up -d postgres video-processor` e defina `$env:Kafka__BootstrapServers = 'localhost:19092'` no terminal da API. Sem essa variável, a API permite testar o upload isoladamente e mantém os comandos pendentes até que os workers sejam habilitados.
 
 ### Executar apenas a API de vídeos com um token de desenvolvimento
 

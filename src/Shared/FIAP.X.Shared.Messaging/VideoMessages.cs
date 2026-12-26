@@ -5,6 +5,7 @@ public static class VideoTopics
     public const string Commands = "video.commands";
     public const string Events = "video.events";
     public const string InvalidCommands = "video.commands.dlq";
+    public const string InvalidEvents = "video.events.dlq";
 }
 
 public sealed record VideoMessage<T>(Guid MessageId, Guid VideoId, string Type, T Data)

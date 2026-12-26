@@ -135,6 +135,9 @@ public sealed class UploadVideoUseCaseTests
         public Action<Video>? OnAdd { get; init; }
         public Video? Video { get; private set; }
 
+        public Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<IReadOnlyList<Video>> ListByOwnerAsync(string ownerId, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

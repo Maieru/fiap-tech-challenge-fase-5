@@ -29,9 +29,9 @@ No Video Service, `Video` tem construtor privado e propriedades de leitura. O m�
 | Método | Quem chama | Responsabilidade |
 | --- | --- | --- |
 | `Video.Create(...)` | `UploadVideoUseCase` | Criar um vídeo com o ID usado na chave do objeto e definir o estado inicial `Pending` |
-| `Video.Rehydrate(..., status)` | `VideoMapper.ToDomain` | Reconstruir o vídeo com a identidade, a data e o estado lidos do banco |
+| `Video.Rehydrate(..., processing)` | `VideoMapper.ToDomain` | Reconstruir o vídeo com a identidade, a data e o estado lidos do banco |
 
-Usar `Create` na leitura faria todo registro voltar como `Pending`, inclusive quando surgirem outros estados. Hoje `Pending` é o único valor definido em `VideoStatus`.
+Usar `Create` na leitura faria todo registro voltar como `Pending`. O método `Rehydrate` preserva também os estados `Processing`, `Completed` e `Failed` e os dados do processamento.
 
 No exemplo de oficina, `Cliente` concentra validações e oferece métodos como `UpdateName`. Para uma nova alteração de estado, defina na entidade quais transições são válidas. O caso de uso carrega o objeto, solicita a mudança e coordena a persistência. [Cliente.cs](https://github.com/Maieru/fiap-tech-challenge/blob/main/src/FIAP.TechChallenge.OS.Domain/Entities/Cliente.cs) · [AtualizarClienteUseCase.cs](https://github.com/Maieru/fiap-tech-challenge/blob/main/src/FIAP.TechChallenge.OS.Application/UseCases/Clientes/AtualizarCliente/AtualizarClienteUseCase.cs)
 

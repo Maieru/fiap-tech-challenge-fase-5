@@ -10,4 +10,7 @@ public interface IVideoRepository
 
     // False confirms the transaction was rejected. Uncertain outcomes are exceptions.
     Task<bool> AddAsync(Video video, CancellationToken cancellationToken = default);
+
+    // False means the video does not exist. Repeated events are successful no-ops.
+    Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken = default);
 }

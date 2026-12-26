@@ -7,7 +7,7 @@ O Auth Service mantém as contas no PostgreSQL `auth_db`. O Video Service usa a 
 Na raiz do repositório, inicie as APIs com suas dependências. O Compose já configura o JWT e aplica as migrações dos dois bancos.
 
 ```powershell
-docker compose -f src/docker-compose.yml up -d --build auth-service video-service
+docker compose -f src/docker-compose.yml up -d --build
 ```
 
 O Compose usa uma chave JWT fixa e credenciais de banco exclusivas para debug local.

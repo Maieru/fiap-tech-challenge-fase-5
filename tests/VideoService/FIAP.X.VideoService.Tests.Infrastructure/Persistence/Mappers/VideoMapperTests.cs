@@ -8,6 +8,20 @@ namespace FIAP.X.VideoService.Tests.Infrastructure.Persistence.Mappers;
 public sealed class VideoMapperTests
 {
     [Fact]
+    public void Preserves_the_first_processing_result_after_reloading_the_video()
+    {
+        var video = Video.Create(Guid.NewGuid(), "owner", "test.mp4", "uploads/test.mp4", 42, DateTimeOffset.UtcNow);
+        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/test.zip", 5);
+        Assert.True(video.ApplyProcessingUpdate(update));
+
+        var restored = VideoMapper.ToDomain(VideoMapper.ToEntity(video));
+
+        Assert.True(restored.IsSuccess);
+        Assert.Equal(update, restored.Value.Processing);
+        Assert.False(restored.Value.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Processing, Guid.NewGuid())));
+    }
+
+    [Fact]
     public void Preserves_the_uploaded_video_when_mapping_to_the_database_and_back()
     {
         var original = Video.Create(Guid.NewGuid(), "user-42", "sample.mp4", "uploads/object.mp4", 42, DateTimeOffset.UtcNow);

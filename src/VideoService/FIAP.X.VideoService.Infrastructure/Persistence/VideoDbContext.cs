@@ -20,7 +20,7 @@ public sealed class VideoDbContext(DbContextOptions<VideoDbContext> options) : D
         videos.Property(video => video.ObjectKey).HasMaxLength(512);
         videos.Property(video => video.SizeBytes);
         videos.Property(video => video.UploadedAt);
-        videos.Property(video => video.Status).HasMaxLength(32);
+        videos.Property(video => video.Status).HasMaxLength(32).IsConcurrencyToken();
         videos.HasIndex(video => new { video.OwnerId, video.UploadedAt });
 
         var outbox = modelBuilder.Entity<OutboxMessageEntity>();

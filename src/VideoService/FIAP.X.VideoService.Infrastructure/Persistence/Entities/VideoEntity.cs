@@ -9,4 +9,8 @@ public sealed class VideoEntity
     public long SizeBytes { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
     public string Status { get; set; } = string.Empty;
+    public Guid? LastEventId { get; set; }
+    public string? ZipPath { get; set; }
+    public int? FrameCount { get; set; }
+    public string? FailureReason { get; set; }
 }

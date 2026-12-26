@@ -2,5 +2,8 @@ namespace FIAP.X.VideoService.Domain.Enums;
 
 public enum VideoStatus
 {
-    Pending
+    Pending,
+    Processing,
+    Completed,
+    Failed
 }

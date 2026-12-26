@@ -1,4 +1,3 @@
-using System.Text.Json;
 using FIAP.X.Shared.Messaging;
 using FIAP.X.VideoService.Application.Messaging;
 using FIAP.X.VideoService.Domain.Entities;
@@ -8,6 +7,7 @@ using FIAP.X.VideoService.Infrastructure.Persistence.Mappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using System.Text.Json;
 
 namespace FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
 
@@ -30,6 +30,22 @@ public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> 
             .SingleOrDefaultAsync(video => video.Id == videoId && video.OwnerId == ownerId, cancellationToken);
 
         return entity is null ? null : MapVideo(entity);
+    }
+
+    public async Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Videos.SingleOrDefaultAsync(video => video.Id == videoId, cancellationToken);
+        if (entity is null)
+            return false;
+
+        var video = MapVideo(entity);
+        if (video.ApplyProcessingUpdate(update))
+        {
+            db.Entry(entity).CurrentValues.SetValues(VideoMapper.ToEntity(video));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return true;
     }
 
     private static Video MapVideo(VideoEntity entity)

@@ -1,8 +1,10 @@
 using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
+using Confluent.Kafka;
 using FIAP.X.VideoService.Application.Abstractions;
 using FIAP.X.VideoService.Domain.Interfaces;
+using FIAP.X.VideoService.Infrastructure.Messaging;
 using FIAP.X.VideoService.Infrastructure.Persistence;
 using FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
 using FIAP.X.VideoService.Infrastructure.Storage;
@@ -21,6 +23,29 @@ public static class InfrastructureDependencyInjection
             options.UseNpgsql(configuration.GetConnectionString("Videos") ??
                 throw new InvalidOperationException("Set ConnectionStrings__Videos.")));
         services.AddScoped<IVideoRepository, VideoRepository>();
+
+        var bootstrapServers = configuration["Kafka:BootstrapServers"];
+        if (!string.IsNullOrWhiteSpace(bootstrapServers))
+        {
+            services.AddSingleton<IProducer<string, string>>(_ => new ProducerBuilder<string, string>(new ProducerConfig
+            {
+                BootstrapServers = bootstrapServers,
+                EnableIdempotence = true,
+                Acks = Acks.All,
+                MessageTimeoutMs = 15_000
+            }).Build());
+            services.AddScoped<IConsumer<string, string>>(_ => new ConsumerBuilder<string, string>(new ConsumerConfig
+            {
+                BootstrapServers = bootstrapServers,
+                GroupId = configuration["Kafka:GroupId"] ?? "video-service",
+                AutoOffsetReset = AutoOffsetReset.Earliest,
+                EnableAutoCommit = false,
+                EnableAutoOffsetStore = false,
+                AllowAutoCreateTopics = false
+            }).Build());
+            services.AddHostedService<OutboxPublisherWorker>();
+            services.AddHostedService<VideoEventsConsumerWorker>();
+        }
 
         services.AddSingleton<IAmazonS3>(_ =>
         {
