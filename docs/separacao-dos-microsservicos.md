@@ -58,7 +58,7 @@ O frontend oferece as telas de login, envio e histórico. Usa o Auth Service par
 3. Na mesma transação do banco, o Video Service registra o vídeo como `Pending` e grava o comando `ProcessVideo` em uma tabela de saída (*Transactional Outbox*). Depois da confirmação da transação, responde `202 Accepted` com o `videoId`.
 4. Um publicador do Video Service lê a tabela de saída e publica o comando em `video.commands`. A instância do Video Processor responsável pela partição lê o comando e publica `VideoProcessingStarted` em `video.events`.
 5. Após gravar o ZIP, o processador publica `VideoProcessingCompleted`. Se o processamento falhar de forma definitiva, publica `VideoProcessingFailed`. O Video Service consome o evento e atualiza o histórico.
-6. O frontend consulta `GET /videos` para listar os envios do usuário ou `GET /videos/{videoId}` para acompanhar um deles. Em `GET /videos/{videoId}/download`, o Video Service verifica a propriedade do vídeo e libera o ZIP somente quando o estado é `Completed`.
+6. O frontend consulta `GET /videos` para listar os envios do usuário ou `GET /videos/{videoId}/details` para acompanhar um deles. Em `GET /videos/{videoId}/download`, o Video Service verifica a propriedade do vídeo e libera o ZIP somente quando o estado é `Completed`.
 
 As rotas são uma proposta de contrato. O Video Service identifica o proprietário pelo token validado em cada requisição e restringe as consultas a esse usuário.
 

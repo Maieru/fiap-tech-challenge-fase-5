@@ -44,7 +44,7 @@ public sealed class Video
         if (update.Status == VideoStatus.Pending || update.Status == Status)
             return false;
 
-        Processing = update;
+        Processing = update with { StartedAt = Processing.StartedAt ?? update.StartedAt };
         return true;
     }
 }

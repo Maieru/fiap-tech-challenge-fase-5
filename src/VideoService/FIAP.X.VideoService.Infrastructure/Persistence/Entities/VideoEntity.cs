@@ -10,6 +10,8 @@ public sealed class VideoEntity
     public DateTimeOffset UploadedAt { get; set; }
     public string Status { get; set; } = string.Empty;
     public Guid? LastEventId { get; set; }
+    public DateTimeOffset? ProcessingStartedAt { get; set; }
+    public DateTimeOffset? ProcessingFinishedAt { get; set; }
     public string? ZipPath { get; set; }
     public int? FrameCount { get; set; }
     public string? FailureReason { get; set; }

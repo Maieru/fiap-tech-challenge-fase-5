@@ -46,21 +46,30 @@ public sealed class ApplyVideoEventUseCase(IVideoRepository videoRepository) : I
                 if (started.StartedAt == default)
                     return null;
 
-                return new VideoProcessing(VideoStatus.Processing, message.MessageId);
+                return new VideoProcessing(VideoStatus.Processing, message.MessageId)
+                {
+                    StartedAt = started.StartedAt.ToUniversalTime()
+                };
 
             case nameof(VideoProcessingCompleted):
                 var completed = message.Data.Deserialize<VideoProcessingCompleted>(JsonSerializerOptions.Web)!;
                 if (completed.CompletedAt == default || completed.FrameCount <= 0 || string.IsNullOrWhiteSpace(completed.ZipPath))
                     return null;
 
-                return new VideoProcessing(VideoStatus.Completed, message.MessageId, completed.ZipPath, completed.FrameCount);
+                return new VideoProcessing(VideoStatus.Completed, message.MessageId, completed.ZipPath, completed.FrameCount)
+                {
+                    FinishedAt = completed.CompletedAt.ToUniversalTime()
+                };
 
             case nameof(VideoProcessingFailed):
                 var failed = message.Data.Deserialize<VideoProcessingFailed>(JsonSerializerOptions.Web)!;
                 if (failed.FailedAt == default || string.IsNullOrWhiteSpace(failed.Reason) || string.IsNullOrWhiteSpace(failed.ErrorCode))
                     return null;
 
-                return new VideoProcessing(VideoStatus.Failed, message.MessageId, FailureReason: failed.Reason);
+                return new VideoProcessing(VideoStatus.Failed, message.MessageId, FailureReason: failed.Reason)
+                {
+                    FinishedAt = failed.FailedAt.ToUniversalTime()
+                };
 
             default:
                 return null;

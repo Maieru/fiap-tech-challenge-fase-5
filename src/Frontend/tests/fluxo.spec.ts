@@ -38,6 +38,18 @@ test('cadastro, envio, processamento, downloads e acesso ao histórico após nov
   await expect(page).toHaveURL(/\/historico$/)
   await expect(page.getByText('Concluído', { exact: true }).filter({ visible: true })).toBeVisible({ timeout: 35_000 })
 
+  const details = page.getByRole('button', { name: 'Detalhes de amostra.mp4' })
+  const response = page.waitForResponse(res => res.url().endsWith('/details'))
+  await details.click()
+  const info = await (await response).json()
+  expect(info.processingDurationSeconds).toBeGreaterThanOrEqual(0)
+  expect(info.frameCount).toBeGreaterThan(0)
+  await expect(page.getByText('Tempo de processamento')).toBeVisible()
+  await expect(page.locator('.video-details').getByText(String(info.frameCount), { exact: true })).toBeVisible()
+  await expect(page.getByText('Disponível', { exact: true })).toBeVisible()
+  await capture(page, 'detalhes')
+  await details.click()
+
   const download = async (name: string, file: string) => {
     const pending = page.waitForEvent('download')
     await page.getByRole('button', { name }).click()
@@ -64,6 +76,8 @@ test('cadastro, envio, processamento, downloads e acesso ao histórico após nov
   await expect(page.getByRole('listitem')).toHaveCount(2)
   await expect(page.getByText('Vídeo enviado para processamento.')).toHaveCount(0)
   await capture(page, 'historico')
+  await page.getByRole('button', { name: 'Detalhes de invalido.mp4' }).click()
+  await expect(page.getByText('Não foi possível extrair as imagens do vídeo.')).toBeVisible()
   await page.getByRole('combobox').selectOption('Failed')
   await expect(page.getByRole('listitem')).toHaveCount(1)
   await expect(page.getByRole('button', { name: /Baixar ZIP/ })).toHaveCount(0)

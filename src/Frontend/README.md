@@ -7,6 +7,7 @@ Aplicação React e TypeScript com Vite. O [Compose local](../../README.md) inic
 - **Cadastro e login** usam e-mail e senha. O cadastro exige de 12 a 128 caracteres e entra automaticamente na conta. O JWT fica no `sessionStorage` da aba até expirar ou o usuário sair.
 - **Enviar vídeo** aceita um arquivo por vez, por seleção ou arraste. O limite é de 100 MiB. Os formatos aceitos são MP4, AVI, MOV, MKV, WMV, FLV e WEBM.
 - **Histórico** permite buscar pelo nome, filtrar pelo status e atualizar manualmente. Enquanto houver vídeos na fila ou em processamento, a lista é consultada a cada três segundos. O original fica disponível desde o envio. O ZIP só aparece após a conclusão.
+- **Detalhes do vídeo** aparecem ao clicar no nome do arquivo no Histórico. O painel mostra o início, o fim e a duração do processamento, a quantidade de imagens, a disponibilidade do ZIP e o motivo de uma eventual falha. O traço indica um dado indisponível.
 - **Excluir vídeo** exige confirmação. Clique na lixeira do Histórico para remover o original e todos os ZIPs gerados, inclusive quando o processamento ainda está em andamento.
 
 ## Desenvolvimento com Node.js

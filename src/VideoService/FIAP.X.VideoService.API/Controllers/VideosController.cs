@@ -3,6 +3,7 @@ using FIAP.X.VideoService.API.Extensions;
 using FIAP.X.VideoService.Application;
 using FIAP.X.VideoService.Application.UseCases.Videos.DeleteVideo;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
+using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoDetails;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoZip;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
@@ -34,6 +35,15 @@ public sealed class VideosController : AuthController
     {
         var result = await getVideoUseCase.ExecuteAsync(new GetVideoCommand { VideoId = videoId, OwnerId = UserId }, cancellationToken);
         return result.ToActionResult(this, video => File(video.Content, "application/octet-stream", video.FileName));
+    }
+
+    [HttpGet("{videoId}/details")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<Error>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GetVideoDetailsResponse>> Details(Guid videoId, [FromServices] IGetVideoDetailsUseCase getVideoDetailsUseCase, CancellationToken cancellationToken)
+    {
+        var result = await getVideoDetailsUseCase.ExecuteAsync(new GetVideoDetailsCommand(videoId, UserId), cancellationToken);
+        return result.ToActionResult(this);
     }
 
     [HttpGet("{videoId}/download")]

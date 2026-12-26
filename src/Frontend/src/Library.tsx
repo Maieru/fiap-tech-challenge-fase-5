@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
-import { Check, CheckCircle2, CircleAlert, Clock, Download, FileVideo, FileArchive, LoaderCircle, Plus, RefreshCw, Search, Trash2, Video as VideoIcon } from 'lucide-react'
-import { ApiError, deleteVideo, downloadVideo, listVideos, type Video } from './api'
+import { Check, CheckCircle2, ChevronDown, CircleAlert, Clock, Download, FileVideo, FileArchive, LoaderCircle, Plus, RefreshCw, Search, Trash2, Video as VideoIcon } from 'lucide-react'
+import { ApiError, deleteVideo, downloadVideo, getVideoDetails, listVideos, type Video, type VideoDetails } from './api'
 import { fileSize, Notice, type VideoPageProps } from './ui'
 
 const statuses = {
@@ -12,8 +12,48 @@ const statuses = {
 }
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const processingTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' })
+
+const reasons: Record<string, string> = {
+  'The source video was not found.': 'O vídeo original não foi encontrado.',
+  'Could not extract frames from the video.': 'Não foi possível extrair as imagens do vídeo.',
+  'Video processing could not be completed.': 'Não foi possível concluir o processamento.',
+}
+
+function ProcessingDetails({ token, handleError, videoId }: VideoPageProps & { videoId: string }) {
+  const [details, setDetails] = useState<VideoDetails>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getVideoDetails(token, videoId, controller.signal).then(result => {
+      if (!controller.signal.aborted) setDetails(result)
+    }).catch(reason => {
+      if (controller.signal.aborted) return
+      const message = reason instanceof ApiError && reason.status === 404
+        ? 'Vídeo não encontrado.' : 'Não foi possível carregar os detalhes. Tente novamente.'
+      setError(handleError(reason, message))
+    })
+    return () => controller.abort()
+  }, [token, videoId, handleError])
+
+  if (error) return <Notice message={error} />
+  if (!details) return <p role="status" className="video-details">Carregando detalhes…</p>
+  const seconds = details.processingDurationSeconds
+  return <dl className="video-details">
+    <div><dt>Início</dt><dd>{details.processingStartedAt ? processingTime.format(new Date(details.processingStartedAt)) : '—'}</dd></div>
+    <div><dt>Fim</dt><dd>{details.processingFinishedAt ? processingTime.format(new Date(details.processingFinishedAt)) : '—'}</dd></div>
+    <div><dt>Tempo de processamento</dt><dd>{seconds == null ? '—' : seconds.toLocaleString('pt-BR') + ' s'}</dd></div>
+    <div><dt>Imagens extraídas</dt><dd>{details.frameCount?.toLocaleString('pt-BR') ?? '—'}</dd></div>
+    <div><dt>ZIP</dt><dd>{details.zipAvailable ? 'Disponível' : 'Indisponível'}</dd></div>
+    {details.failureReason && <div className="failure-reason">
+      <dt>Motivo da falha</dt><dd>{reasons[details.failureReason] ?? details.failureReason}</dd>
+    </div>}
+  </dl>
+}
 
 function VideoRow({ token, handleError, video, onDeleted }: VideoPageProps & { video: Video, onDeleted: (id: string) => void }) {
+  const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState<'original' | 'zip' | 'delete'>()
   const [error, setError] = useState('')
   const request = useRef<AbortController | null>(null)
@@ -62,7 +102,11 @@ function VideoRow({ token, handleError, video, onDeleted }: VideoPageProps & { v
     <div className="video-row">
       <div className="video-name">
         <span className="file-icon"><FileVideo /></span>
-        <div><strong title={video.originalName}>{video.originalName}</strong>
+        <div>
+          <button className="video-title" aria-label={'Detalhes de ' + video.originalName} aria-expanded={expanded}
+            onClick={() => setExpanded(value => !value)}>
+            <strong title={video.originalName}>{video.originalName}</strong><ChevronDown />
+          </button>
           <small>{fileSize(video.sizeBytes)} · <time dateTime={video.uploadedAt}>{dateFormat.format(new Date(video.uploadedAt))}</time></small>
         </div>
       </div>
@@ -79,6 +123,7 @@ function VideoRow({ token, handleError, video, onDeleted }: VideoPageProps & { v
           onClick={() => confirmation.current?.showModal()}><Trash2 /></button>
       </div>
     </div>
+    {expanded && <ProcessingDetails key={video.status} videoId={video.videoId} token={token} handleError={handleError} />}
     <dialog ref={confirmation} className="confirm-delete" aria-label="Excluir vídeo"
       onCancel={event => { if (busy) event.preventDefault() }}>
       <h2>Excluir vídeo?</h2>

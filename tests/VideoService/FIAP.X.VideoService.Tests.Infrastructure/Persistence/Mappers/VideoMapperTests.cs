@@ -11,7 +11,11 @@ public sealed class VideoMapperTests
     public void Preserves_the_first_processing_result_after_reloading_the_video()
     {
         var video = Video.Create(Guid.NewGuid(), "owner", "test.mp4", "uploads/test.mp4", 42, DateTimeOffset.UtcNow);
-        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/test.zip", 5);
+        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/test.zip", 5)
+        {
+            StartedAt = video.UploadedAt.AddSeconds(2),
+            FinishedAt = video.UploadedAt.AddSeconds(7)
+        };
         Assert.True(video.ApplyProcessingUpdate(update));
 
         var restored = VideoMapper.ToDomain(VideoMapper.ToEntity(video));

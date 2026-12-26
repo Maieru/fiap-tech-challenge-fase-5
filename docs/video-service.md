@@ -8,6 +8,36 @@ Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se 
 
 `GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no MinIO. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
 
+## Consultar os detalhes de um vídeo
+
+Em **Histórico**, clique no nome do vídeo para abrir os detalhes. A tela consulta `GET /videos/{videoId}/details` ao abrir o painel e quando o status muda enquanto ele está aberto. A API responde `401` sem autenticação e `404` se o vídeo não existir ou pertencer a outro usuário.
+
+```powershell
+curl.exe --fail -H "Authorization: Bearer $token" "http://127.0.0.1:15127/videos/$videoId/details"
+```
+
+Exemplo de resposta para um vídeo concluído
+
+```json
+{
+  "videoId": "81e48969-8110-4b62-8c8b-391c70e949fe",
+  "originalName": "aula.mp4",
+  "sizeBytes": 1048576,
+  "uploadedAt": "2026-12-20T15:30:00+00:00",
+  "status": "Completed",
+  "processingStartedAt": "2026-12-20T15:30:04+00:00",
+  "processingFinishedAt": "2026-12-20T15:30:05.750+00:00",
+  "processingDurationSeconds": 1.75,
+  "frameCount": 12,
+  "failureReason": null,
+  "zipAvailable": true
+}
+```
+
+A duração considera o intervalo entre os eventos de início e de conclusão ou falha, sem o tempo de fila. Se faltar um dos horários ou o fim for anterior ao início, a duração será `null`. Isso inclui vídeos processados antes da migração `VideoProcessingTimes`.
+
+O campo `failureReason` informa o motivo em caso de falha. Para vídeos concluídos, `frameCount` informa a quantidade de imagens e `zipAvailable` indica se há uma chave de ZIP registrada. A consulta usa apenas o PostgreSQL. A existência do arquivo no S3 é verificada no download.
+
 ## Baixar o ZIP processado
 
 `GET /videos/{videoId}/download` entrega ao proprietário o ZIP de imagens quando o vídeo está em `Completed`. A resposta é um anexo `application/zip` com a extensão do nome original trocada por `.zip`. Por exemplo, `aula.mp4` gera `aula.zip`.
@@ -44,9 +74,9 @@ O [VideoEventsConsumerWorker](../src/VideoService/FIAP.X.VideoService.Infrastruc
 
 | Evento | Status em `GET /videos` | Dados gravados no banco |
 | --- | --- | --- |
-| `VideoProcessingStarted` | `Processing` | ID do evento |
-| `VideoProcessingCompleted` | `Completed` | ID do evento, chave do ZIP e quantidade de imagens |
-| `VideoProcessingFailed` | `Failed` | ID do evento e motivo da falha |
+| `VideoProcessingStarted` | `Processing` | ID do evento e horário de início |
+| `VideoProcessingCompleted` | `Completed` | ID do evento, horário de término, chave do ZIP e quantidade de imagens |
+| `VideoProcessingFailed` | `Failed` | ID do evento, horário de término e motivo da falha |
 
 O primeiro resultado final prevalece. Se uma mensagem for entregue novamente ou o início chegar depois da conclusão, o vídeo mantém o resultado. O consumidor confirma a leitura após a operação no banco. Eventos inválidos ou de vídeos ausentes vão para `video.events.dlq` antes da confirmação. Em falhas de infraestrutura, o consumidor retoma a leitura a partir do último offset confirmado.
 

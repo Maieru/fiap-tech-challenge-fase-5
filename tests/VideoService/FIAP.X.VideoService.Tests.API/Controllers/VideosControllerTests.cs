@@ -1,6 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using FIAP.X.VideoService.API.Controllers;
+using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoDetails;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
 using FIAP.X.VideoService.Domain.Entities;
@@ -71,6 +72,42 @@ public sealed class VideosControllerTests : IDisposable
         var document = await client.GetStringAsync("/openapi/v1.json");
         Assert.Contains("bearer", document, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("/videos/{videoId}/download", document);
+        Assert.Contains("/videos/{videoId}/details", document);
+    }
+
+    [Fact]
+    public async Task Details_returns_only_public_metadata_to_the_owner_without_reading_storage()
+    {
+        using var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        var path = $"/videos/{id}/details";
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+        var start = DateTimeOffset.UtcNow;
+        await repository.AddAsync(Video.Create(id, "owner", "film.mp4", "uploads/private.mp4", 123, start.AddMinutes(-1)));
+        await repository.ApplyProcessingUpdateAsync(id, new VideoProcessing(VideoStatus.Processing, Guid.NewGuid()) { StartedAt = start });
+        await repository.ApplyProcessingUpdateAsync(id, new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/private.zip", 8)
+        {
+            FinishedAt = start.AddSeconds(2.5)
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+        Authenticate(client, "other");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+        Authenticate(client, "owner");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/videos/{Guid.Empty}/details")).StatusCode);
+        using var response = await client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var details = await response.Content.ReadFromJsonAsync<GetVideoDetailsResponse>();
+        Assert.NotNull(details);
+        Assert.Equal(id, details.VideoId);
+        Assert.Equal(8, details.FrameCount);
+        Assert.Equal(2.5, details.ProcessingDurationSeconds);
+        var json = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("private", json);
+        Assert.DoesNotContain("ownerId", json);
+        _storage.VerifyNoOtherCalls();
     }
 
     [Fact]

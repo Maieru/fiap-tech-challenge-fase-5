@@ -1,6 +1,7 @@
 using FIAP.X.VideoService.Application.UseCases.Videos.ApplyVideoEvent;
 using FIAP.X.VideoService.Application.UseCases.Videos.DeleteVideo;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
+using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoDetails;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoZip;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
@@ -15,6 +16,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<IApplyVideoEventUseCase, ApplyVideoEventUseCase>();
         services.AddScoped<IDeleteVideoUseCase, DeleteVideoUseCase>();
         services.AddScoped<IGetVideoUseCase, GetVideoUseCase>();
+        services.AddScoped<IGetVideoDetailsUseCase, GetVideoDetailsUseCase>();
         services.AddScoped<IGetVideoZipUseCase, GetVideoZipUseCase>();
         services.AddScoped<IListVideosUseCase, ListVideosUseCase>();
         services.AddScoped<IUploadVideoUseCase, UploadVideoUseCase>();

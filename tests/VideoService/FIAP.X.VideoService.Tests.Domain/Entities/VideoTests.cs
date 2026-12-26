@@ -26,12 +26,37 @@ public sealed class VideoTests
         Assert.Equal(result, _video.Processing);
     }
 
+    [Theory]
+    [InlineData(VideoStatus.Completed)]
+    [InlineData(VideoStatus.Failed)]
+    public void Measures_from_the_first_start_to_the_first_terminal_event(VideoStatus status)
+    {
+        var start = _video.UploadedAt.AddMinutes(2);
+        Assert.True(_video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Processing, Guid.NewGuid()) { StartedAt = start }));
+        Assert.False(_video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Processing, Guid.NewGuid()) { StartedAt = start.AddSeconds(1) }));
+        Assert.True(_video.ApplyProcessingUpdate(new VideoProcessing(status, Guid.NewGuid()) { FinishedAt = start.AddSeconds(5) }));
+        Assert.False(_video.ApplyProcessingUpdate(new VideoProcessing(status, Guid.NewGuid()) { FinishedAt = start.AddSeconds(10) }));
+
+        Assert.Equal(TimeSpan.FromSeconds(5), _video.Processing.Duration);
+    }
+
+    [Fact]
+    public void Does_not_report_a_negative_duration()
+    {
+        var start = _video.UploadedAt.AddMinutes(2);
+        _video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Processing, Guid.NewGuid()) { StartedAt = start });
+        _video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Failed, Guid.NewGuid()) { FinishedAt = start.AddSeconds(-1) });
+
+        Assert.Null(_video.Processing.Duration);
+    }
+
     [Fact]
     public void Accepts_a_final_result_even_when_the_start_event_was_missed()
     {
-        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/test.zip", 5);
+        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "outputs/test.zip", 5) { FinishedAt = DateTimeOffset.UtcNow };
 
         Assert.True(_video.ApplyProcessingUpdate(update));
         Assert.Equal(VideoStatus.Completed, _video.Status);
+        Assert.Null(_video.Processing.Duration);
     }
 }

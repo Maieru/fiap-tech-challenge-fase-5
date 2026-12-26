@@ -9,6 +9,15 @@ export type Video = {
   status: 'Pending' | 'Processing' | 'Completed' | 'Failed'
 }
 
+export type VideoDetails = Video & {
+  processingStartedAt: string | null
+  processingFinishedAt: string | null
+  processingDurationSeconds: number | null
+  frameCount: number | null
+  failureReason: string | null
+  zipAvailable: boolean
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number) {
     super(`HTTP ${status}`)
@@ -44,6 +53,11 @@ export async function login(email: string, password: string): Promise<Session> {
 export async function listVideos(token: string, signal: AbortSignal): Promise<Video[]> {
   const response = await request('/videos', { signal }, token)
   return (await response.json()).videos
+}
+
+export async function getVideoDetails(token: string, videoId: string, signal: AbortSignal): Promise<VideoDetails> {
+  const response = await request('/videos/' + videoId + '/details', { signal }, token)
+  return response.json()
 }
 
 export async function uploadVideo(token: string, file: File, signal: AbortSignal) {

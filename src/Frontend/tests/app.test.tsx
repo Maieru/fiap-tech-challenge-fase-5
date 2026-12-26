@@ -144,6 +144,53 @@ test.each([[400, 'formato'], [413, 'limite'], [500, 'confirmar'], [401, 'expirou
   },
 )
 
+test('consulta os detalhes com o token somente ao expandir o vídeo', async () => {
+  const completed = { ...video, status: 'Completed' }
+  request.mockResolvedValueOnce(Response.json({ videos: [completed] }))
+    .mockResolvedValueOnce(Response.json({
+      ...completed, processingStartedAt: '2026-01-01T10:00:00Z', processingFinishedAt: '2026-01-01T10:00:01.750Z',
+      processingDurationSeconds: 1.75, frameCount: 12, zipAvailable: true, failureReason: null,
+    }))
+  open('/historico')
+  await screen.findByText(file.name)
+  expect(request).toHaveBeenCalledOnce()
+  click('Detalhes de filme.mp4')
+  await screen.findByText('1,75 s')
+  const [url, options] = request.mock.calls[1]
+  expect(url).toBe('/videos/123/details')
+  expect((options?.headers as Headers).get('Authorization')).toBe('Bearer token')
+  expect(screen.getByText('12')).toBeTruthy()
+  expect(screen.getByText('Disponível')).toBeTruthy()
+  click('Detalhes de filme.mp4')
+  expect(screen.queryByText('1,75 s')).toBeNull()
+})
+
+test('atualiza os detalhes abertos quando o processamento falha', async () => {
+  const pending = { ...video, status: 'Pending' }
+  const failed = { ...video, status: 'Failed' }
+  request.mockResolvedValueOnce(Response.json({ videos: [pending] }))
+    .mockResolvedValueOnce(Response.json({ ...pending, zipAvailable: false }))
+    .mockResolvedValueOnce(Response.json({ videos: [failed] }))
+    .mockResolvedValueOnce(Response.json({ ...failed, zipAvailable: false, failureReason: 'The source video was not found.' }))
+  open('/historico')
+  await screen.findByText(file.name)
+  click('Detalhes de filme.mp4')
+  await screen.findByText('Indisponível')
+  expect(screen.getAllByText('—')).toHaveLength(4)
+  click('Atualizar histórico')
+  await screen.findByText('O vídeo original não foi encontrado.')
+})
+
+test('mantém o histórico visível se o vídeo não existir ao abrir os detalhes', async () => {
+  request.mockResolvedValueOnce(Response.json({ videos: [{ ...video, status: 'Completed' }] }))
+    .mockResolvedValueOnce(new Response(null, { status: 404 }))
+  open('/historico')
+  await screen.findByText(file.name)
+  click('Detalhes de filme.mp4')
+  expect((await screen.findByRole('alert')).textContent).toContain('Vídeo não encontrado.')
+  expect(screen.getByText(file.name)).toBeTruthy()
+})
+
 test('permite tentar novamente quando o histórico não carrega', async () => {
   request.mockRejectedValueOnce(new TypeError()).mockResolvedValueOnce(Response.json({ videos: [] }))
   open('/historico')

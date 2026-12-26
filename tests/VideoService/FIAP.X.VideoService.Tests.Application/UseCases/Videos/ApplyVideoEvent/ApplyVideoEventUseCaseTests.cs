@@ -25,7 +25,7 @@ public sealed class ApplyVideoEventUseCaseTests
         Assert.True(result.IsSuccess);
         Assert.Equal(_videoId, result.Value.VideoId);
         Assert.Equal(_videoId, _repository.VideoId);
-        Assert.Equal(new VideoProcessing(VideoStatus.Processing, started.MessageId), _repository.Update);
+        Assert.Equal(new VideoProcessing(VideoStatus.Processing, started.MessageId) { StartedAt = started.Data.StartedAt }, _repository.Update);
         Assert.Equal(source.Token, _repository.Token);
     }
 
@@ -37,7 +37,10 @@ public sealed class ApplyVideoEventUseCaseTests
         var result = await new ApplyVideoEventUseCase(_repository).ExecuteAsync(Command(completed));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new VideoProcessing(VideoStatus.Completed, completed.MessageId, "outputs/test.zip", 7), _repository.Update);
+        Assert.Equal(new VideoProcessing(VideoStatus.Completed, completed.MessageId, "outputs/test.zip", 7)
+        {
+            FinishedAt = completed.Data.CompletedAt
+        }, _repository.Update);
     }
 
     [Fact]
@@ -48,7 +51,10 @@ public sealed class ApplyVideoEventUseCaseTests
         var result = await new ApplyVideoEventUseCase(_repository).ExecuteAsync(Command(failed));
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new VideoProcessing(VideoStatus.Failed, failed.MessageId, FailureReason: "Missing object"), _repository.Update);
+        Assert.Equal(new VideoProcessing(VideoStatus.Failed, failed.MessageId, FailureReason: "Missing object")
+        {
+            FinishedAt = failed.Data.FailedAt
+        }, _repository.Update);
     }
 
     [Fact]
