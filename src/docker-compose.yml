@@ -1,4 +1,18 @@
 services:
+  frontend:
+    build: ./Frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - auth-service
+      - video-service
+    environment:
+      AUTH_API_URL: http://auth-service:8080
+      VIDEO_API_URL: http://video-service:8080
+    volumes:
+      - ./Frontend/src:/app/src:ro
+      - ./Frontend/public:/app/public:ro
+
   kafka:
     image: apache/kafka:4.2.2
     ports:

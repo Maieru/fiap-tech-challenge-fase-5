@@ -4,9 +4,12 @@
       "commandName": "DockerCompose",
       "commandVersion": "1.0",
       "composeLaunchAction": "LaunchBrowser",
-      "composeLaunchServiceName": "video-service",
+      "composeLaunchServiceName": "frontend",
       "composeLaunchUrl": "{Scheme}://localhost:{ServicePort}",
       "serviceActions": {
+        "frontend": "StartWithoutDebugging",
+        "auth-postgres": "StartWithoutDebugging",
+        "auth-service": "StartDebugging",
         "kafka": "StartWithoutDebugging",
         "kafka-init": "StartWithoutDebugging",
         "minio": "StartWithoutDebugging",

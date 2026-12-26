@@ -19,6 +19,7 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 ├── src/
 │   ├── FIAP.X.slnx
 │   ├── AuthService/
+│   ├── Frontend/
 │   ├── Shared/
 │   ├── VideoService/
 │   ├── VideoProcessor/

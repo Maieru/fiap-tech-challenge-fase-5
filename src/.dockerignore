@@ -2,5 +2,6 @@
 **/obj
 **/.vs
 **/node_modules
+Frontend/
 **/.env
 **/.env.*

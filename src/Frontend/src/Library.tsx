@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router-dom'
+import { Check, CheckCircle2, CircleAlert, Clock, Download, FileVideo, FileArchive, LoaderCircle, Plus, RefreshCw, Search, Video as VideoIcon } from 'lucide-react'
+import { ApiError, downloadVideo, listVideos, type Video } from './api'
+import { fileSize, Notice, type VideoPageProps } from './ui'
+
+const statuses = {
+  Pending: { label: 'Na fila', Icon: Clock },
+  Processing: { label: 'Processando', Icon: LoaderCircle },
+  Completed: { label: 'Concluído', Icon: CheckCircle2 },
+  Failed: { label: 'Falhou', Icon: CircleAlert },
+}
+
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+function VideoRow({ token, handleError, video }: VideoPageProps & { video: Video }) {
+  const [busy, setBusy] = useState<'original' | 'zip'>()
+  const [error, setError] = useState('')
+  const request = useRef<AbortController | null>(null)
+  const { label, Icon } = statuses[video.status]
+
+  useEffect(() => () => request.current?.abort(), [])
+
+  async function download(kind: 'original' | 'zip') {
+    const controller = new AbortController()
+    request.current = controller
+    setBusy(kind)
+    setError('')
+    try {
+      await downloadVideo(token, video, kind === 'zip', controller.signal)
+    } catch (reason) {
+      if (controller.signal.aborted) return
+      const status = reason instanceof ApiError ? reason.status : 0
+      const message = status === 404 ? 'Arquivo não encontrado.' : status === 409 ? 'O ZIP ainda não está disponível.' :
+        'Não foi possível baixar o arquivo. Tente novamente.'
+      setError(handleError(reason, message))
+    } finally {
+      setBusy(undefined)
+    }
+  }
+
+  return <li>
+    <div className="video-row">
+      <div className="video-name">
+        <span className="file-icon"><FileVideo /></span>
+        <div><strong title={video.originalName}>{video.originalName}</strong>
+          <small>{fileSize(video.sizeBytes)} · <time dateTime={video.uploadedAt}>{dateFormat.format(new Date(video.uploadedAt))}</time></small>
+        </div>
+      </div>
+      <span className={'status ' + video.status} aria-live="polite"><Icon className={video.status === 'Processing' ? 'spin' : ''} />{label}</span>
+      <div className="downloads">
+        <button onClick={() => download('original')} disabled={!!busy} aria-label={'Baixar original de ' + video.originalName}>
+          {busy === 'original' ? <LoaderCircle className="spin" /> : <Download />}Original
+        </button>
+        {video.status === 'Completed' && <button className="zip" onClick={() => download('zip')} disabled={!!busy}
+          aria-label={'Baixar ZIP de ' + video.originalName}>
+          {busy === 'zip' ? <LoaderCircle className="spin" /> : <FileArchive />}Baixar ZIP
+        </button>}
+      </div>
+    </div>
+    {video.status === 'Failed' && <p className="failure">Falha no processamento. Verifique se o vídeo abre no seu dispositivo e <Link to="/enviar">envie novamente</Link>.</p>}
+    <Notice message={error} />
+  </li>
+}
+
+export function Library({ token, handleError }: VideoPageProps) {
+  const location = useLocation()
+  const navigation = useNavigationType()
+  const [sent, setSent] = useState(navigation === 'PUSH' && Boolean(location.state?.uploaded))
+  const [videos, setVideos] = useState<Video[]>()
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [refresh, setRefresh] = useState(0)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!sent) return
+    const timer = setTimeout(() => setSent(false), 4500)
+    return () => clearTimeout(timer)
+  }, [sent])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let timer: number
+    async function load() {
+      try {
+        const result = await listVideos(token, controller.signal)
+        if (controller.signal.aborted) return
+        setVideos(result)
+        setError('')
+        if (result.some(v => v.status === 'Pending' || v.status === 'Processing')) {
+          timer = window.setTimeout(load, 3000)
+        }
+      } catch (reason) {
+        if (controller.signal.aborted) return
+        setError(handleError(reason, 'Não foi possível atualizar o histórico. Nova tentativa em 10 segundos.'))
+        timer = window.setTimeout(load, 10000)
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
+    setLoading(true)
+    load()
+    return () => { controller.abort(); clearTimeout(timer) }
+  }, [token, refresh, handleError])
+
+  const filtered = videos?.filter(video => (!status || video.status === status)
+    && video.originalName.toLowerCase().includes(search.trim().toLowerCase()))
+
+  return <main className="page library">
+    <div className="title-line">
+      <h1>Histórico</h1>
+      <Link className="primary" to="/enviar"><Plus />Enviar vídeo</Link>
+    </div>
+    {sent && <div className="success" role="status"><Check />Vídeo enviado para processamento.</div>}
+    <div className="toolbar">
+      <div className="input-wrap">
+        <Search /><input type="search" placeholder="Buscar vídeos" aria-label="Buscar vídeos" value={search} onChange={e => setSearch(e.target.value)} />
+      </div>
+      <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Filtrar por status">
+        <option value="">Todos os status</option>
+        {Object.entries(statuses).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      <button className="secondary" disabled={loading} onClick={() => setRefresh(refresh + 1)} aria-label="Atualizar histórico" title="Atualizar histórico">
+        <RefreshCw className={loading ? 'spin' : ''} />
+      </button>
+    </div>
+    <Notice message={error} />
+    {!videos && loading && <div className="skeleton" role="status" aria-label="Carregando histórico" />}
+    {filtered && (filtered.length ?
+      <ul className="video-list">
+        {filtered.map(video => <VideoRow key={video.videoId} video={video} token={token} handleError={handleError} />)}
+      </ul> :
+      <div className="empty">
+        <VideoIcon />
+        <h2>{videos?.length ? 'Nenhum vídeo encontrado' : 'Seu histórico está vazio'}</h2>
+        {videos?.length ? <button className="text-link" onClick={() => { setStatus(''); setSearch('') }}>Limpar filtros</button>
+          : <p>Envie seu primeiro vídeo para acompanhar o processamento aqui.</p>}
+      </div>
+    )}
+  </main>
+}
