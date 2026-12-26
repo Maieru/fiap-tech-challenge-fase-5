@@ -28,6 +28,10 @@ Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se 
 
 ## Experimentar no ambiente local
 
+Para testar com uma conta no Compose, siga o [guia do Auth Service](auth-service.md). Ele mostra como criar uma conta, fazer login e consultar `GET /videos` na porta 15127.
+
+### Executar apenas a API de vídeos com um token de desenvolvimento
+
 Na raiz do repositório, inicie o PostgreSQL e o MinIO no Compose. Gere um JWT de desenvolvimento em um terminal que você vai usar para enviar o vídeo. O comando salva a configuração de autenticação no projeto local e a chave no armazenamento de segredos do .NET. [Tokens locais com dotnet user-jwts](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn?view=aspnetcore-10.0)
 
 ```powershell
@@ -67,4 +71,4 @@ Para baixar o original, defina `$videoId` com o valor retornado pelo upload ou p
 curl.exe --fail -H "Authorization: Bearer $token" -OJ "http://localhost:5127/videos/$videoId"
 ```
 
-O Compose executa o Video Service em `Development` por padrão, com o [Scalar na porta 15127](http://127.0.0.1:15127/scalar). Para usar outro ambiente, defina `FIAP_VIDEO_SERVICE_ENVIRONMENT` antes de iniciar o Compose. Configure um emissor de JWT com as variáveis `Authentication__Schemes__Bearer__*` encaminhadas ao contêiner para testar as operações autenticadas. O limite do arquivo é de 100 MiB.
+O Compose executa o Video Service em `Development` por padrão, com o [Scalar na porta 15127](http://127.0.0.1:15127/scalar). As duas APIs compartilham o emissor, o público e a chave de assinatura para debug local. O limite do arquivo é de 100 MiB.

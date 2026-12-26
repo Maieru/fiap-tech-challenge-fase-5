@@ -92,6 +92,39 @@ services:
       AWS_EC2_METADATA_DISABLED: "true"
     restart: on-failure
 
+  auth-postgres:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:15433:5432"
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: ${FIAP_AUTH_POSTGRES_USER:-fiap-auth}
+      POSTGRES_PASSWORD: ${FIAP_AUTH_POSTGRES_PASSWORD:-fiap-auth-development}
+    volumes:
+      - auth-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 15
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: AuthService/FIAP.X.AuthService.API/Dockerfile
+    ports:
+      - "127.0.0.1:15126:8080"
+    depends_on:
+      auth-postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${FIAP_AUTH_SERVICE_ENVIRONMENT:-Development}
+      ConnectionStrings__Auth: Host=auth-postgres;Database=auth_db;Username=${FIAP_AUTH_POSTGRES_USER:-fiap-auth};Password=${FIAP_AUTH_POSTGRES_PASSWORD:-fiap-auth-development}
+      Database__MigrateOnStartup: "true"
+      Jwt__Issuer: fiap-auth
+      Jwt__Audience: fiap-video
+      Jwt__SigningKey: ZmlhcC14LWxvY2FsLWRlYnVnLW9ubHktand0LXNpZ25pbmcta2V5
+
   postgres:
     image: postgres:17-alpine
     ports:
@@ -129,13 +162,13 @@ services:
       AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-fiap-local}
       AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
       AWS_EC2_METADATA_DISABLED: "true"
-      Authentication__Schemes__Bearer__Authority:
-      Authentication__Schemes__Bearer__ValidIssuer:
-      Authentication__Schemes__Bearer__ValidAudiences__0:
-      Authentication__Schemes__Bearer__SigningKeys__0__Issuer:
-      Authentication__Schemes__Bearer__SigningKeys__0__Value:
+      Authentication__Schemes__Bearer__ValidIssuer: fiap-auth
+      Authentication__Schemes__Bearer__ValidAudiences__0: fiap-video
+      Authentication__Schemes__Bearer__SigningKeys__0__Issuer: fiap-auth
+      Authentication__Schemes__Bearer__SigningKeys__0__Value: ZmlhcC14LWxvY2FsLWRlYnVnLW9ubHktand0LXNpZ25pbmcta2V5
 
 volumes:
   kafka-data:
   minio-data:
+  auth-postgres-data:
   postgres-data:

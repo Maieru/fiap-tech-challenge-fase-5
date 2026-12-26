@@ -1,23 +1,32 @@
+using FIAP.X.AuthService.Application;
+using FIAP.X.AuthService.Infrastructure;
+using FIAP.X.AuthService.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
-    app.MapOpenApi();
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
 }
 
+app.UseExceptionHandler();
 app.UseHttpsRedirection();
-
-app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    _ = app.MapOpenApi();
+    _ = app.MapScalarApiReference();
+}
 
 app.MapControllers();
-
 await app.RunAsync();

@@ -1,6 +1,21 @@
-@FIAP.X.AuthService.API_HostAddress = http://localhost:5126
+@host = http://localhost:5126
+@email = teste@example.com
+@password = Exemplo-local-123
 
-GET {{FIAP.X.AuthService.API_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
 
 ###
+
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
