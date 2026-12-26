@@ -1,4 +1,26 @@
+extensions:
+  file_storage/kafka:
+    directory: /var/lib/otelcol/kafka-offsets
+    create_directory: true
+
 receivers:
+  filelog/kafka:
+    include: [/var/log/kafka/server.log, /var/log/kafka/controller.log]
+    start_at: beginning
+    storage: file_storage/kafka
+    resource:
+      service.name: kafka
+    multiline:
+      line_start_pattern: '^\[\d{4}-\d{2}-\d{2} '
+    operators:
+      - type: regex_parser
+        regex: '^\[(?P<timestamp>[^\]]+)\] (?P<level>[A-Z]+) '
+        timestamp:
+          parse_from: attributes.timestamp
+          layout: '%Y-%m-%d %H:%M:%S,%L'
+          location: UTC
+        severity:
+          parse_from: attributes.level
   otlp:
     protocols:
       grpc:
@@ -22,13 +44,14 @@ exporters:
       insecure: true
 
 service:
+  extensions: [file_storage/kafka]
   pipelines:
     metrics:
       receivers: [otlp]
       processors: [batch]
       exporters: [prometheus]
     logs:
-      receivers: [otlp]
+      receivers: [otlp, filelog/kafka]
       processors: [batch]
       exporters: [otlphttp/loki]
     traces:

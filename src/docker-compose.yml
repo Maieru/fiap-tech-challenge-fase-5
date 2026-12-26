@@ -5,14 +5,29 @@ x-telemetry: &telemetry
   Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
 
 services:
+  telemetry-init:
+    image: apache/kafka:4.2.2
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-ec"]
+    # Only the volume roots need ownership changes. Both services run as non-root.
+    command: ["chown appuser:appuser /kafka-logs && chown 10001:10001 /collector-state"]
+    volumes:
+      - kafka-logs:/kafka-logs
+      - collector-state:/collector-state
+
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.145.0
+    depends_on:
+      telemetry-init:
+        condition: service_completed_successfully
     command: ["--config=/etc/otelcol/config.yaml"]
     ports:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
     volumes:
       - ./observability/collector.yaml:/etc/otelcol/config.yaml:ro
+      - collector-state:/var/lib/otelcol
+      - kafka-logs:/var/log/kafka:ro
 
   prometheus:
     image: prom/prometheus:v3.9.1
@@ -65,6 +80,9 @@ services:
 
   kafka:
     image: apache/kafka:4.2.2
+    depends_on:
+      telemetry-init:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:19092:19092"
     environment:
@@ -81,12 +99,25 @@ services:
       KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
       - kafka-data:/var/lib/kafka/data
+      - kafka-logs:/opt/kafka/logs
     healthcheck:
       test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
       interval: 5s
       timeout: 10s
       retries: 12
       start_period: 15s
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - --kafka.server=kafka:9092
+      - --kafka.version=3.6.0
+      - --topic.filter=^video[.](commands|events)([.]dlq)?$$
+      - --refresh.metadata=10s
+    restart: on-failure
 
   kafka-init:
     image: apache/kafka:4.2.2
@@ -241,11 +272,13 @@ services:
       Authentication__Schemes__Bearer__SigningKeys__0__Value: ZmlhcC14LWxvY2FsLWRlYnVnLW9ubHktand0LXNpZ25pbmcta2V5
 
 volumes:
+  collector-state:
   prometheus-data:
   loki-data:
   tempo-data:
   grafana-data:
   kafka-data:
+  kafka-logs:
   minio-data:
   auth-postgres-data:
   postgres-data:

@@ -16,7 +16,7 @@ O [guia do frontend](src/Frontend/README.md) explica como executar o React fora 
 
 Abra o [painel FIAP X no Grafana](http://127.0.0.1:3000/d/fiap-x) com o usuário `admin` e a senha local `fiap-local-development`. Para escolher outra senha, defina `FIAP_GRAFANA_PASSWORD` antes da primeira inicialização do volume do Grafana.
 
-O [guia de monitoramento](docs/monitoramento.md) explica como consultar métricas, logs e traces e habilitar a exportação fora do Compose.
+O [guia de monitoramento](docs/monitoramento.md) explica como acompanhar o atraso dos consumidores Kafka, verificar as filas de rejeição, consultar logs e traces e habilitar a exportação fora do Compose.
 
 ## Documentação
 
