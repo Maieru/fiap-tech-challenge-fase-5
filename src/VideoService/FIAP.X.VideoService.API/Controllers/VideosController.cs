@@ -1,6 +1,7 @@
 using FIAP.X.Shared.Results;
 using FIAP.X.VideoService.API.Extensions;
 using FIAP.X.VideoService.Application;
+using FIAP.X.VideoService.Application.UseCases.Videos.DeleteVideo;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoZip;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
@@ -44,6 +45,15 @@ public sealed class VideosController : AuthController
     {
         var result = await getVideoZipUseCase.ExecuteAsync(new GetVideoZipCommand { VideoId = videoId, OwnerId = UserId }, cancellationToken);
         return result.ToActionResult(this, zip => File(zip.Content, "application/zip", zip.FileName));
+    }
+
+    [HttpDelete("{videoId}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<Error>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(Guid videoId, [FromServices] IDeleteVideoUseCase deleteVideoUseCase, CancellationToken cancellationToken)
+    {
+        var result = await deleteVideoUseCase.ExecuteAsync(new DeleteVideoCommand(videoId, UserId), cancellationToken);
+        return result.ToActionResult(this, _ => NoContent());
     }
 
     [HttpPost]

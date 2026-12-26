@@ -210,7 +210,7 @@ public sealed class KafkaWorkerTests
             return result;
         }
 
-        public Task<Error> UploadArchiveAsync(string key, string localPath, CancellationToken cancellationToken)
+        public Task<Error> UploadArchiveAsync(string sourceKey, string key, string localPath, CancellationToken cancellationToken)
         {
             Assert.True(File.Exists(localPath));
             UploadedKey = key;

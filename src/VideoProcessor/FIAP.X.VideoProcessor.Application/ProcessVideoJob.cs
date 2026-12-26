@@ -7,7 +7,7 @@ namespace FIAP.X.VideoProcessor.Application;
 public interface IVideoObjectStorage
 {
     Task<Error> DownloadAsync(string key, string localPath, CancellationToken cancellationToken);
-    Task<Error> UploadArchiveAsync(string key, string localPath, CancellationToken cancellationToken);
+    Task<Error> UploadArchiveAsync(string sourceKey, string key, string localPath, CancellationToken cancellationToken);
 }
 
 public sealed record ProcessedVideo(string ZipPath, int FrameCount);
@@ -32,8 +32,8 @@ public sealed class ProcessVideoJob(IVideoObjectStorage storage, IVideoProcessor
             if (!processing.IsSuccess)
                 return Result<ProcessedVideo>.Failure(processing.Error);
 
-            var zipKey = $"outputs/{command.VideoId:D}/{command.MessageId:D}/{Guid.NewGuid():N}.zip";
-            var upload = await storage.UploadArchiveAsync(zipKey, processing.Value.ArchivePath, cancellationToken);
+            var zipKey = $"{VideoObjectKeys.OutputPrefix(command.VideoId)}{command.MessageId:D}/{Guid.NewGuid():N}.zip";
+            var upload = await storage.UploadArchiveAsync(command.Data.VideoPath, zipKey, processing.Value.ArchivePath, cancellationToken);
 
             return upload.Code == ErrorCode.None
                 ? Result<ProcessedVideo>.Success(new(zipKey, processing.Value.FrameCount))

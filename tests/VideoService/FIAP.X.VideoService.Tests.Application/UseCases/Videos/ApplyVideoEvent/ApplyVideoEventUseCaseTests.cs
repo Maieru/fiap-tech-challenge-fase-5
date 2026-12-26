@@ -93,6 +93,8 @@ public sealed class ApplyVideoEventUseCaseTests
 
     private sealed class TestRepository : IVideoRepository
     {
+        public Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public bool Exists { get; set; } = true;
         public VideoProcessing? Update { get; private set; }
         public Guid VideoId { get; private set; }

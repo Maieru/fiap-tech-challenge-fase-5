@@ -152,6 +152,33 @@ test('permite tentar novamente quando o histórico não carrega', async () => {
   await screen.findByText('Seu histórico está vazio')
 })
 
+test('mantém o vídeo após falha na exclusão e permite confirmar uma nova tentativa', async () => {
+  request.mockResolvedValueOnce(Response.json({ videos: [{ ...video, status: 'Completed' }] }))
+    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    .mockResolvedValueOnce(Response.json({ videos: [] }))
+  open('/historico')
+  await screen.findByText(file.name)
+  const dialog = screen.getByRole('dialog', { hidden: true }) as HTMLDialogElement
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false }
+
+  click('Excluir filme.mp4')
+  click('Cancelar')
+  expect(request).toHaveBeenCalledOnce()
+  click('Excluir filme.mp4')
+  click('Excluir vídeo')
+  expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível excluir')
+  expect(screen.getByText(file.name)).toBeTruthy()
+  click('Excluir filme.mp4')
+  click('Excluir vídeo')
+  await screen.findByText('Seu histórico está vazio')
+  const [url, options] = request.mock.calls[2]
+  expect(url).toBe('/videos/123')
+  expect(options?.method).toBe('DELETE')
+  expect((options?.headers as Headers).get('Authorization')).toBe('Bearer token')
+})
+
 test('baixa o ZIP e informa quando o original não existe', async () => {
   request.mockResolvedValueOnce(Response.json({ videos: [{ ...video, status: 'Completed', sizeBytes: 2 ** 20 }] }))
     .mockResolvedValueOnce(new Response('zip')).mockResolvedValueOnce(new Response(null, { status: 404 }))

@@ -1,6 +1,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
+using FIAP.X.Shared.Messaging;
 using FIAP.X.Shared.Results;
 using FIAP.X.VideoService.Application.Abstractions;
 using Microsoft.Extensions.Logging;
@@ -60,15 +61,53 @@ public sealed class S3VideoStorage(IAmazonS3 client, string bucket, ILogger<S3Vi
         }
     }
 
+    public async Task<Error> DeleteVideoAsync(Guid videoId, string originalKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Stop new downloads before enumerating every output, including redelivered jobs.
+            await RemoveObjectAsync(originalKey, cancellationToken);
+            var request = new ListObjectsV2Request { BucketName = bucket, Prefix = VideoObjectKeys.OutputPrefix(videoId) };
+            do
+            {
+                var page = await client.ListObjectsV2Async(request, cancellationToken);
+                foreach (var output in page.S3Objects ?? [])
+                    await RemoveObjectAsync(output.Key, cancellationToken);
+
+                request.ContinuationToken = page.NextContinuationToken;
+            }
+            while (!string.IsNullOrEmpty(request.ContinuationToken));
+
+            return Error.None;
+        }
+        catch (Exception error) when (error is AmazonServiceException or HttpRequestException or IOException)
+        {
+            logger.LogError(error, "Could not remove files for video {VideoId}.", videoId);
+            return Error.InternalServerError("The video files could not be deleted.");
+        }
+    }
+
     public async Task DeleteAsync(string key, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RemoveObjectAsync(key, cancellationToken);
+        }
+        catch (Exception error) when (error is AmazonServiceException or HttpRequestException or IOException or OperationCanceledException)
+        {
+            logger.LogWarning(error, "Could not remove object {ObjectKey} after the database rejected the upload.", key);
+        }
+    }
+
+    private async Task RemoveObjectAsync(string key, CancellationToken cancellationToken)
     {
         try
         {
             await client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = bucket, Key = key }, cancellationToken);
         }
-        catch (Exception error) when (error is AmazonServiceException or HttpRequestException or IOException or OperationCanceledException)
+        catch (AmazonS3Exception error) when (error.ErrorCode == "NoSuchKey")
         {
-            logger.LogWarning(error, "Could not remove object {ObjectKey} after the database rejected the upload.", key);
+            // A previous attempt already removed this object.
         }
     }
 }

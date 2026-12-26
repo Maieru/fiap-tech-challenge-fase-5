@@ -101,6 +101,8 @@ public sealed class GetVideoZipUseCaseTests
 
     private sealed class TestRepository(Video video) : IVideoRepository
     {
+        public Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public CancellationToken? ReceivedToken { get; private set; }
 
         public Task<Video?> GetByIdForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken)
@@ -119,6 +121,8 @@ public sealed class GetVideoZipUseCaseTests
 
     private sealed class TestStorage(Result<Stream> content) : IVideoStorage
     {
+        public Task<Error> DeleteVideoAsync(Guid videoId, string originalKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public string? OpenedKey { get; private set; }
         public CancellationToken? ReceivedToken { get; private set; }
 

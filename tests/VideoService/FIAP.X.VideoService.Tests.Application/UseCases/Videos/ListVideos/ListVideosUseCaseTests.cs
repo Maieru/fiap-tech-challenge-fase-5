@@ -62,6 +62,8 @@ public sealed class ListVideosUseCaseTests
 
     private sealed class TestRepository(IReadOnlyList<Video> videos) : IVideoRepository
     {
+        public Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public CancellationToken? ReceivedToken { get; private set; }
 
         public Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken) =>

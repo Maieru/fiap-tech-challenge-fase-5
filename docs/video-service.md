@@ -1,4 +1,4 @@
-# FIAP X — Upload, listagem e recuperação de vídeos
+# FIAP X — Upload, listagem, recuperação e exclusão de vídeos
 
 `POST /videos` recebe um arquivo no campo `video` de um formulário `multipart/form-data`. A API lê o proprietário da claim `sub` do JWT validado. Se o envio for aceito, responde `202 Accepted` com `videoId` e `status: Pending`.
 
@@ -19,6 +19,22 @@ curl.exe --fail -H "Authorization: Bearer $token" -OJ "http://127.0.0.1:15127/vi
 ```
 
 A API retorna `409 Conflict` se o processamento estiver pendente, em andamento, tiver falhado ou não houver uma chave de ZIP registrada. Um vídeo inexistente, de outro usuário ou com o arquivo ausente no armazenamento retorna `404 Not Found`.
+
+## Excluir um vídeo
+
+Em **Histórico**, clique na lixeira ao lado do vídeo e confirme a exclusão. A API aceita `DELETE /videos/{videoId}` em qualquer estado do processamento. Use o token do proprietário e o ID do vídeo que deseja excluir.
+
+```powershell
+curl.exe -i -X DELETE -H "Authorization: Bearer $token" "http://127.0.0.1:15127/videos/$videoId"
+```
+
+A API responde `204 No Content` quando remove os arquivos e o registro. Sem autenticação, responde `401`. Um vídeo inexistente, já excluído ou de outra conta retorna `404` antes de qualquer acesso ao armazenamento.
+
+O serviço apaga o original e todos os objetos do prefixo `outputs/{videoId}/`, incluindo ZIPs de reprocessamentos. O PostgreSQL exclui as mensagens de Outbox relacionadas por cascata. Se um processamento em andamento enviar um ZIP depois da limpeza, o worker verifica a ausência do original e remove o novo ZIP.
+
+O S3 e o PostgreSQL não compartilham uma transação. Se a limpeza falhar, o registro continua disponível para repetir a exclusão, mesmo que parte dos arquivos já tenha sido apagada. Em um bucket com versionamento, a operação remove a versão corrente da visualização normal. Versões anteriores seguem a política de retenção do bucket.
+
+No S3, o Video Service precisa de `s3:ListBucket` no prefixo de saída e de `s3:DeleteObject` para originais e saídas. O worker também precisa poder consultar o original, distinguir uma chave ausente e apagar o ZIP que gerou.
 
 ## Processamento assíncrono
 

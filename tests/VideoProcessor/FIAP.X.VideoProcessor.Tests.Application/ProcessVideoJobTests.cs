@@ -53,8 +53,9 @@ public sealed class ProcessVideoJobTests
             return Error.None;
         }
 
-        public async Task<Error> UploadArchiveAsync(string key, string localPath, CancellationToken cancellationToken)
+        public async Task<Error> UploadArchiveAsync(string sourceKey, string key, string localPath, CancellationToken cancellationToken)
         {
+            Assert.Equal(DownloadedKey, sourceKey);
             Assert.Equal("sample archive", await File.ReadAllTextAsync(localPath, cancellationToken));
             UploadedKey = key;
             return Error.None;

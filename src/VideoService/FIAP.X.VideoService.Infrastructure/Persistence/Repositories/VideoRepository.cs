@@ -32,6 +32,17 @@ public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> 
         return entity is null ? null : MapVideo(entity);
     }
 
+    public async Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken = default)
+    {
+        var entity = await db.Videos.SingleOrDefaultAsync(video => video.Id == videoId && video.OwnerId == ownerId, cancellationToken);
+        if (entity is null)
+            return false;
+
+        db.Videos.Remove(entity);
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
     public async Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken = default)
     {
         var entity = await db.Videos.SingleOrDefaultAsync(video => video.Id == videoId, cancellationToken);

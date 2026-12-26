@@ -61,7 +61,11 @@ public sealed class S3VideoObjectStorageTests : IDisposable
                 request.ContentType == "application/zip" && request.UseChunkEncoding == false), CancellationToken.None))
             .ReturnsAsync(new PutObjectResponse());
 
-        var result = await Storage().UploadArchiveAsync(key, localPath, CancellationToken.None);
+        _client.Setup(client => client.GetObjectMetadataAsync(It.Is<GetObjectMetadataRequest>(request =>
+                request.BucketName == Bucket && request.Key == "uploads/video.mp4"), CancellationToken.None))
+            .ReturnsAsync(new GetObjectMetadataResponse());
+
+        var result = await Storage().UploadArchiveAsync("uploads/video.mp4", key, localPath, CancellationToken.None);
 
         Assert.Equal(Error.None, result);
         _client.VerifyAll();
@@ -73,9 +77,26 @@ public sealed class S3VideoObjectStorageTests : IDisposable
         _client.Setup(client => client.PutObjectAsync(It.IsAny<PutObjectRequest>(), CancellationToken.None))
             .ThrowsAsync(new HttpRequestException("Unavailable"));
 
-        var result = await Storage().UploadArchiveAsync("outputs/archive.zip", "frames.zip", CancellationToken.None);
+        var result = await Storage().UploadArchiveAsync("uploads/video.mp4", "outputs/archive.zip", "frames.zip", CancellationToken.None);
 
         Assert.Equal(ErrorCode.InternalServerError, result.Code);
+    }
+
+    [Fact]
+    public async Task Removes_a_late_archive_if_the_source_was_deleted_during_processing()
+    {
+        const string key = "outputs/video/archive.zip";
+        _client.Setup(client => client.PutObjectAsync(It.IsAny<PutObjectRequest>(), CancellationToken.None))
+            .ReturnsAsync(new PutObjectResponse());
+        _client.Setup(client => client.GetObjectMetadataAsync(It.IsAny<GetObjectMetadataRequest>(), CancellationToken.None))
+            .ThrowsAsync(new AmazonS3Exception("Missing") { StatusCode = HttpStatusCode.NotFound });
+        _client.Setup(client => client.DeleteObjectAsync(It.Is<DeleteObjectRequest>(r => r.BucketName == Bucket && r.Key == key), CancellationToken.None))
+            .ReturnsAsync(new DeleteObjectResponse());
+
+        var result = await Storage().UploadArchiveAsync("uploads/video.mp4", key, "frames.zip", CancellationToken.None);
+
+        Assert.Equal(ErrorCode.NotFound, result.Code);
+        _client.VerifyAll();
     }
 
     private S3VideoObjectStorage Storage() => new(_client.Object, Bucket);

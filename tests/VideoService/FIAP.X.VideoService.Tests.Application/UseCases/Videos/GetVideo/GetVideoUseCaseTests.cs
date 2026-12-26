@@ -56,6 +56,8 @@ public sealed class GetVideoUseCaseTests
 
     private sealed class TestRepository(Video video) : IVideoRepository
     {
+        public Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<bool> ApplyProcessingUpdateAsync(Guid videoId, VideoProcessing update, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
@@ -72,6 +74,8 @@ public sealed class GetVideoUseCaseTests
 
     private sealed class TestStorage(Result<Stream> content) : IVideoStorage
     {
+        public Task<Error> DeleteVideoAsync(Guid videoId, string originalKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public string? OpenedKey { get; private set; }
 
         public Task<Result<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken)

@@ -122,6 +122,37 @@ public sealed class VideosControllerTests : IDisposable
         _storage.VerifyAll();
     }
 
+    [Fact]
+    public async Task Only_the_owner_can_delete_a_video_and_its_files()
+    {
+        using var client = _factory.CreateClient();
+        var id = Guid.NewGuid();
+        var key = $"uploads/{id}.mp4";
+        var path = $"/videos/{id}";
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+            await repository.AddAsync(Video.Create(id, "owner", "film.mp4", key, 5, DateTimeOffset.UtcNow));
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync(path)).StatusCode);
+        Authenticate(client, "other");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync(path)).StatusCode);
+        _storage.VerifyNoOtherCalls();
+
+        Authenticate(client, "owner");
+        _storage.Setup(s => s.DeleteObjectAsync(It.Is<DeleteObjectRequest>(r => r.Key == key), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeleteObjectResponse());
+        _storage.Setup(s => s.ListObjectsV2Async(It.Is<ListObjectsV2Request>(r => r.Prefix == $"outputs/{id}/"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ListObjectsV2Response());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(path)).StatusCode);
+        Assert.Empty((await client.GetFromJsonAsync<ListVideosResponse>("/videos"))!.Videos);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.DeleteAsync(path)).StatusCode);
+        _storage.VerifyAll();
+    }
+
     private void SetupDownload(string key, string content)
     {
         _storage.Setup(s => s.GetObjectAsync(It.Is<GetObjectRequest>(r => r.Key == key), It.IsAny<CancellationToken>()))

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
-import { Check, CheckCircle2, CircleAlert, Clock, Download, FileVideo, FileArchive, LoaderCircle, Plus, RefreshCw, Search, Video as VideoIcon } from 'lucide-react'
-import { ApiError, downloadVideo, listVideos, type Video } from './api'
+import { Check, CheckCircle2, CircleAlert, Clock, Download, FileVideo, FileArchive, LoaderCircle, Plus, RefreshCw, Search, Trash2, Video as VideoIcon } from 'lucide-react'
+import { ApiError, deleteVideo, downloadVideo, listVideos, type Video } from './api'
 import { fileSize, Notice, type VideoPageProps } from './ui'
 
 const statuses = {
@@ -13,10 +13,11 @@ const statuses = {
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
-function VideoRow({ token, handleError, video }: VideoPageProps & { video: Video }) {
-  const [busy, setBusy] = useState<'original' | 'zip'>()
+function VideoRow({ token, handleError, video, onDeleted }: VideoPageProps & { video: Video, onDeleted: (id: string) => void }) {
+  const [busy, setBusy] = useState<'original' | 'zip' | 'delete'>()
   const [error, setError] = useState('')
   const request = useRef<AbortController | null>(null)
+  const confirmation = useRef<HTMLDialogElement>(null)
   const { label, Icon } = statuses[video.status]
 
   useEffect(() => () => request.current?.abort(), [])
@@ -39,6 +40,24 @@ function VideoRow({ token, handleError, video }: VideoPageProps & { video: Video
     }
   }
 
+  async function remove() {
+    const controller = new AbortController()
+    request.current = controller
+    setBusy('delete')
+    setError('')
+    try {
+      await deleteVideo(token, video.videoId, controller.signal)
+      onDeleted(video.videoId)
+    } catch (reason) {
+      if (controller.signal.aborted) return
+      if (reason instanceof ApiError && reason.status === 404) onDeleted(video.videoId)
+      else setError(handleError(reason, 'Não foi possível excluir o vídeo. Tente novamente.'))
+    } finally {
+      confirmation.current?.close()
+      setBusy(undefined)
+    }
+  }
+
   return <li>
     <div className="video-row">
       <div className="video-name">
@@ -56,8 +75,21 @@ function VideoRow({ token, handleError, video }: VideoPageProps & { video: Video
           aria-label={'Baixar ZIP de ' + video.originalName}>
           {busy === 'zip' ? <LoaderCircle className="spin" /> : <FileArchive />}Baixar ZIP
         </button>}
+        <button className="delete" disabled={!!busy} title="Excluir vídeo" aria-label={'Excluir ' + video.originalName}
+          onClick={() => confirmation.current?.showModal()}><Trash2 /></button>
       </div>
     </div>
+    <dialog ref={confirmation} className="confirm-delete" aria-label="Excluir vídeo"
+      onCancel={event => { if (busy) event.preventDefault() }}>
+      <h2>Excluir vídeo?</h2>
+      <p>O arquivo “{video.originalName}” e os ZIPs gerados serão excluídos permanentemente.</p>
+      <div>
+        <button className="secondary" disabled={!!busy} onClick={() => confirmation.current?.close()}>Cancelar</button>
+        <button className="primary" disabled={!!busy} onClick={remove}>
+          {busy === 'delete' ? <LoaderCircle className="spin" /> : <Trash2 />}Excluir vídeo
+        </button>
+      </div>
+    </dialog>
     {video.status === 'Failed' && <p className="failure">Falha no processamento. Verifique se o vídeo abre no seu dispositivo e <Link to="/enviar">envie novamente</Link>.</p>}
     <Notice message={error} />
   </li>
@@ -105,6 +137,12 @@ export function Library({ token, handleError }: VideoPageProps) {
     return () => { controller.abort(); clearTimeout(timer) }
   }, [token, refresh, handleError])
 
+  function onDeleted(id: string) {
+    setSent(false)
+    setVideos(current => current?.filter(video => video.videoId !== id))
+    setRefresh(value => value + 1)
+  }
+
   const filtered = videos?.filter(video => (!status || video.status === status)
     && video.originalName.toLowerCase().includes(search.trim().toLowerCase()))
 
@@ -130,7 +168,7 @@ export function Library({ token, handleError }: VideoPageProps) {
     {!videos && loading && <div className="skeleton" role="status" aria-label="Carregando histórico" />}
     {filtered && (filtered.length ?
       <ul className="video-list">
-        {filtered.map(video => <VideoRow key={video.videoId} video={video} token={token} handleError={handleError} />)}
+        {filtered.map(video => <VideoRow key={video.videoId} video={video} token={token} handleError={handleError} onDeleted={onDeleted} />)}
       </ul> :
       <div className="empty">
         <VideoIcon />

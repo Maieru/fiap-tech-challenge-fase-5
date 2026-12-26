@@ -7,4 +7,5 @@ public interface IVideoStorage
     Task<Result<Stream>> OpenReadAsync(string key, CancellationToken cancellationToken);
     Task<Error> UploadAsync(string key, Stream content, CancellationToken cancellationToken);
     Task DeleteAsync(string key, CancellationToken cancellationToken);
+    Task<Error> DeleteVideoAsync(Guid videoId, string originalKey, CancellationToken cancellationToken);
 }

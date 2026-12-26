@@ -55,5 +55,46 @@ public sealed class S3VideoStorageTests
         _client.VerifyAll();
     }
 
+    [Fact]
+    public async Task Delete_removes_the_original_and_every_page_of_outputs_for_the_video()
+    {
+        using var source = new CancellationTokenSource();
+        var id = Guid.NewGuid();
+        var prefix = $"outputs/{id}/";
+        var keys = new List<string>();
+        _client.Setup(s => s.DeleteObjectAsync(It.Is<DeleteObjectRequest>(r => r.BucketName == "videos"), source.Token))
+            .Callback<DeleteObjectRequest, CancellationToken>((request, _) => keys.Add(request.Key))
+            .ReturnsAsync(new DeleteObjectResponse());
+        _client.Setup(s => s.ListObjectsV2Async(It.Is<ListObjectsV2Request>(r =>
+                r.BucketName == "videos" && r.Prefix == prefix && r.ContinuationToken == null), source.Token))
+            .ReturnsAsync(new ListObjectsV2Response { S3Objects = [new() { Key = prefix + "one.zip" }], NextContinuationToken = "next" });
+        _client.Setup(s => s.ListObjectsV2Async(It.Is<ListObjectsV2Request>(r =>
+                r.BucketName == "videos" && r.Prefix == prefix && r.ContinuationToken == "next"), source.Token))
+            .ReturnsAsync(new ListObjectsV2Response { S3Objects = [new() { Key = prefix + "two.zip" }] });
+
+        var result = await Storage().DeleteVideoAsync(id, "film.mp4", source.Token);
+
+        Assert.Equal(Error.None, result);
+        Assert.Equal(["film.mp4", prefix + "one.zip", prefix + "two.zip"], keys);
+        _client.VerifyAll();
+    }
+
+    [Fact]
+    public async Task Delete_can_retry_after_a_partial_failure_without_hiding_a_missing_bucket()
+    {
+        var id = Guid.NewGuid();
+        _client.Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), CancellationToken.None))
+            .ThrowsAsync(new AmazonS3Exception("Already deleted") { ErrorCode = "NoSuchKey" });
+        _client.SetupSequence(s => s.ListObjectsV2Async(It.IsAny<ListObjectsV2Request>(), CancellationToken.None))
+            .ThrowsAsync(new AmazonS3Exception("Storage details") { ErrorCode = "NoSuchBucket" })
+            .ReturnsAsync(new ListObjectsV2Response());
+
+        var error = await Storage().DeleteVideoAsync(id, "film.mp4", CancellationToken.None);
+
+        Assert.Equal(ErrorCode.InternalServerError, error.Code);
+        Assert.DoesNotContain("Storage details", error.Description);
+        Assert.Equal(Error.None, await Storage().DeleteVideoAsync(id, "film.mp4", CancellationToken.None));
+    }
+
     private S3VideoStorage Storage() => new(_client.Object, "videos", NullLogger<S3VideoStorage>.Instance);
 }

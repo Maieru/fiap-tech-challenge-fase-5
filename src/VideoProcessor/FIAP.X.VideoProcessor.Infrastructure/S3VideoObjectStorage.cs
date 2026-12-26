@@ -32,7 +32,7 @@ public sealed class S3VideoObjectStorage(IAmazonS3 client, string bucket) : IVid
         }
     }
 
-    public async Task<Error> UploadArchiveAsync(string key, string localPath, CancellationToken cancellationToken)
+    public async Task<Error> UploadArchiveAsync(string sourceKey, string key, string localPath, CancellationToken cancellationToken)
     {
         try
         {
@@ -44,6 +44,17 @@ public sealed class S3VideoObjectStorage(IAmazonS3 client, string bucket) : IVid
                 ContentType = "application/zip",
                 UseChunkEncoding = false
             }, cancellationToken);
+
+            // A delete may have removed the source and listed its outputs while FFmpeg was running.
+            try
+            {
+                await client.GetObjectMetadataAsync(new GetObjectMetadataRequest { BucketName = bucket, Key = sourceKey }, cancellationToken);
+            }
+            catch (AmazonS3Exception error) when (error.StatusCode == HttpStatusCode.NotFound && error.ErrorCode != "NoSuchBucket")
+            {
+                await client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = bucket, Key = key }, cancellationToken);
+                return Error.NotFound("The source video was deleted during processing.");
+            }
 
             return Error.None;
         }

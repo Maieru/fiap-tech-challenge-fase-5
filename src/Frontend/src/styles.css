@@ -157,7 +157,7 @@ select { height: 46px; padding: 0 30px 0 14px; font-weight: 600; font-size: .875
 .video-list { padding: 0; list-style: none; background: white; border: 1px solid var(--line); border-radius: 15px; }
 .video-list li { padding: 22px 24px; }
 .video-list li + li { border-top: 1px solid var(--line); }
-.video-row { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 150px 268px; gap: 20px; }
+.video-row { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 150px 316px; gap: 20px; }
 .video-name { gap: 14px; min-width: 0; }
 .video-name > div { min-width: 0; }
 .file-icon { width: 44px; height: 48px; background: var(--soft); border-radius: 10px; color: #56566a; }
@@ -170,11 +170,18 @@ select { height: 46px; padding: 0 30px 0 14px; font-weight: 600; font-size: .875
 .Processing { background: #edf1ff; color: #344fa6; }
 .Completed { background: #e4f7ee; color: #126344; }
 .Failed { background: #ffeaed; color: #a62233; }
-.downloads { justify-content: flex-end; gap: 10px; }
+.downloads { justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 .downloads button { color: #515164; padding: 0 12px; min-height: 40px; font-size: .875rem; }
 .downloads .zip { color: var(--hover); background: var(--pink); }
 .downloads .zip:not(:disabled):hover { color: var(--hover); background: #ffdee9; }
 .downloads svg { width: 18px; height: 18px; }
+.downloads .delete { width: 40px; color: var(--muted); }
+.downloads .delete:not(:disabled):hover { color: #a62233; background: #ffeaed; }
+.confirm-delete { width: min(420px, calc(100% - 32px)); border: 0; border-radius: 16px; padding: 24px; color: inherit; }
+.confirm-delete::backdrop { background: rgb(25 25 36 / 45%); }
+.confirm-delete p { margin: 12px 0 24px; overflow-wrap: anywhere; }
+.confirm-delete div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.confirm-delete button { padding-inline: 14px; }
 .failure { font-size: .875rem; margin: 12px 0 0 58px; }
 .empty { min-height: 290px; padding: 28px; border: 1px solid var(--line); }
 .empty .text-link { margin-top: 12px; }

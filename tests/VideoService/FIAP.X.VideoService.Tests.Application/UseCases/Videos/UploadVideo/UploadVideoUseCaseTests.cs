@@ -110,6 +110,8 @@ public sealed class UploadVideoUseCaseTests
 
     private sealed class TestStorage : IVideoStorage
     {
+        public Task<Error> DeleteVideoAsync(Guid videoId, string originalKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Error UploadResult { get; init; } = Error.None;
         public string? UploadedKey { get; private set; }
         public string? DeletedKey { get; private set; }
@@ -131,6 +133,8 @@ public sealed class UploadVideoUseCaseTests
 
     private sealed class TestRepository : IVideoRepository
     {
+        public Task<bool> DeleteForOwnerAsync(Guid videoId, string ownerId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public bool AddResult { get; init; } = true;
         public Action<Video>? OnAdd { get; init; }
         public Video? Video { get; private set; }

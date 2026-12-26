@@ -52,6 +52,10 @@ export async function uploadVideo(token: string, file: File, signal: AbortSignal
   await request('/videos', { method: 'POST', body, signal }, token)
 }
 
+export async function deleteVideo(token: string, videoId: string, signal: AbortSignal) {
+  await request('/videos/' + videoId, { method: 'DELETE', signal }, token)
+}
+
 export async function downloadVideo(token: string, video: Video, zip: boolean, signal: AbortSignal) {
   const path = '/videos/' + video.videoId + (zip ? '/download' : '')
   const response = await request(path, { signal }, token)
