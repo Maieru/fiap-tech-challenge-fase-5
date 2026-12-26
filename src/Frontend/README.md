@@ -24,6 +24,8 @@ O navegador usa a mesma origem para as páginas e as requisições. O proxy do V
 
 ## Verificação
 
+Com as dependências instaladas, execute `npm run test:coverage` em `src/Frontend` para testar a interface com respostas HTTP simuladas. O Vitest gera `coverage/lcov.info` para o SonarCloud. Esses testes dispensam o Docker.
+
 Com o ambiente local em execução e as dependências instaladas, rode os comandos em `src/Frontend`.
 
 ```powershell

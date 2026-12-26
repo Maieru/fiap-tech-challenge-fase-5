@@ -13,6 +13,11 @@ namespace FIAP.X.VideoProcessor.Tests.Worker;
 
 public sealed class KafkaWorkerTests
 {
+    private static readonly string[] CompletedSteps = ["subscribe", "VideoProcessingStarted", "VideoProcessingCompleted", "commit", "close"];
+    private static readonly string[] RejectedSteps = ["subscribe", "reject", "commit", "close"];
+    private static readonly string[] FailedSteps = ["subscribe", "VideoProcessingStarted", "VideoProcessingFailed", "commit", "close"];
+    private static readonly string[] UncommittedSteps = ["subscribe", "VideoProcessingStarted", "close"];
+
     [Fact]
     public async Task Commits_only_after_the_completion_event()
     {
@@ -24,7 +29,7 @@ public sealed class KafkaWorkerTests
         var exitCode = await RunAsync(transport, storage, cancellation);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal(new[] { "subscribe", "VideoProcessingStarted", "VideoProcessingCompleted", "commit", "close" }, transport.Steps);
+        Assert.Equal(CompletedSteps, transport.Steps);
         var completed = Assert.IsType<VideoMessage<VideoProcessingCompleted>>(transport.Events[1]);
         Assert.Equal(command.VideoId, completed.VideoId);
         Assert.Equal(2, completed.Data.FrameCount);
@@ -43,7 +48,7 @@ public sealed class KafkaWorkerTests
         var exitCode = await RunAsync(transport, storage, cancellation);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal(new[] { "subscribe", "reject", "commit", "close" }, transport.Steps);
+        Assert.Equal(RejectedSteps, transport.Steps);
         Assert.Equal("Invalid command JSON.", transport.RejectedReason);
         Assert.Equal(0, storage.DownloadAttempts);
     }
@@ -60,7 +65,7 @@ public sealed class KafkaWorkerTests
         Assert.Equal(0, exitCode);
         Assert.Equal(1, storage.DownloadAttempts);
         Assert.Null(storage.UploadedKey);
-        Assert.Equal(new[] { "subscribe", "VideoProcessingStarted", "VideoProcessingFailed", "commit", "close" }, transport.Steps);
+        Assert.Equal(FailedSteps, transport.Steps);
         var failed = Assert.IsType<VideoMessage<VideoProcessingFailed>>(transport.Events[1]);
         Assert.Equal(nameof(ErrorCode.NotFound), failed.Data.ErrorCode);
         Assert.Equal("The source video was not found.", failed.Data.Reason);
@@ -79,7 +84,7 @@ public sealed class KafkaWorkerTests
         Assert.Equal(2, storage.DownloadAttempts);
         var failed = Assert.IsType<VideoMessage<VideoProcessingFailed>>(transport.Events[1]);
         Assert.Equal(nameof(ErrorCode.InternalServerError), failed.Data.ErrorCode);
-        Assert.Equal(new[] { "subscribe", "VideoProcessingStarted", "VideoProcessingFailed", "commit", "close" }, transport.Steps);
+        Assert.Equal(FailedSteps, transport.Steps);
     }
 
     [Fact]
@@ -93,7 +98,7 @@ public sealed class KafkaWorkerTests
 
         Assert.Equal(0, exitCode);
         Assert.Equal(2, storage.DownloadAttempts);
-        Assert.Equal(new[] { "subscribe", "VideoProcessingStarted", "VideoProcessingCompleted", "commit", "close" }, transport.Steps);
+        Assert.Equal(CompletedSteps, transport.Steps);
     }
 
     [Fact]
@@ -106,7 +111,7 @@ public sealed class KafkaWorkerTests
         var exitCode = await RunAsync(transport, storage, cancellation);
 
         Assert.Equal(1, exitCode);
-        Assert.Equal(new[] { "subscribe", "VideoProcessingStarted", "close" }, transport.Steps);
+        Assert.Equal(UncommittedSteps, transport.Steps);
         Assert.NotNull(storage.UploadedKey);
     }
 

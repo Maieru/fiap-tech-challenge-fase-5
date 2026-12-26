@@ -1,0 +1,144 @@
+using Amazon.S3;
+using Amazon.S3.Model;
+using FIAP.X.VideoService.API.Controllers;
+using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
+using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
+using FIAP.X.VideoService.Domain.Entities;
+using FIAP.X.VideoService.Domain.Enums;
+using FIAP.X.VideoService.Domain.Interfaces;
+using FIAP.X.VideoService.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using Moq;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using Xunit;
+
+namespace FIAP.X.VideoService.Tests.API.Controllers;
+
+public sealed class VideosControllerTests : IDisposable
+{
+    private readonly SymmetricSecurityKey _key = new(RandomNumberGenerator.GetBytes(32));
+    private readonly Mock<IAmazonS3> _storage = new(MockBehavior.Strict);
+    private readonly WebApplicationFactory<VideosController> _factory;
+
+    public VideosControllerTests()
+    {
+        var database = Guid.NewGuid().ToString();
+        _factory = new WebApplicationFactory<VideosController>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Database:MigrateOnStartup", "false");
+            builder.UseSetting("Kafka:BootstrapServers", "");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IDbContextOptionsConfiguration<VideoDbContext>>();
+                services.AddDbContext<VideoDbContext>(options => options.UseInMemoryDatabase(database));
+                services.AddSingleton(_storage.Object);
+                services.Configure<JwtBearerOptions>("Bearer", options =>
+                {
+                    options.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidAudience = "videos",
+                        ValidIssuer = "tests",
+                        IssuerSigningKey = _key
+                    };
+                });
+            });
+        });
+    }
+
+    [Fact]
+    public async Task Rejects_anonymous_requests_and_tokens_with_an_empty_subject()
+    {
+        using var client = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/videos")).StatusCode);
+        Authenticate(client, "");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/videos")).StatusCode);
+    }
+
+    [Fact]
+    public async Task OpenApi_describes_bearer_authentication()
+    {
+        using var client = _factory.CreateClient();
+        var document = await client.GetStringAsync("/openapi/v1.json");
+        Assert.Contains("bearer", document, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/videos/{videoId}/download", document);
+    }
+
+    [Fact]
+    public async Task Rejects_uploads_without_the_video_field()
+    {
+        using var client = _factory.CreateClient();
+        Authenticate(client, "owner");
+        using var form = new MultipartFormDataContent { { new StringContent("video"), "wrong", "film.mp4" } };
+        using var response = await client.PostAsync("/videos", form);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_the_owner_can_list_and_download_the_original_and_completed_archive()
+    {
+        using var client = _factory.CreateClient();
+        Authenticate(client, "owner");
+        _storage.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PutObjectResponse());
+        using var form = new MultipartFormDataContent { { new StringContent("video"), "video", "film.mp4" } };
+        using var accepted = await client.PostAsync("/videos", form);
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+        var upload = await accepted.Content.ReadFromJsonAsync<UploadVideoResponse>();
+        Assert.NotNull(upload);
+        var id = upload.VideoId;
+        var path = $"/videos/{id}";
+        var list = await client.GetFromJsonAsync<ListVideosResponse>("/videos");
+        Assert.Equal(id, Assert.Single(list!.Videos).VideoId);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(path + "/download")).StatusCode);
+
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+        var update = new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "frames.zip", 1);
+        Assert.True(await repository.ApplyProcessingUpdateAsync(id, update));
+
+        Authenticate(client, "another-user");
+        Assert.Empty((await client.GetFromJsonAsync<ListVideosResponse>("/videos"))!.Videos);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path + "/download")).StatusCode);
+
+        Authenticate(client, "owner");
+        SetupDownload($"uploads/{id}.mp4", "original");
+        SetupDownload("frames.zip", "archive");
+        Assert.Equal("original", await client.GetStringAsync(path));
+        using var download = await client.GetAsync(path + "/download");
+        Assert.Equal("application/zip", download.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("film.zip", download.Content.Headers.ContentDisposition?.FileNameStar);
+        Assert.Equal("archive", await download.Content.ReadAsStringAsync());
+        _storage.VerifyAll();
+    }
+
+    private void SetupDownload(string key, string content)
+    {
+        _storage.Setup(s => s.GetObjectAsync(It.Is<GetObjectRequest>(r => r.Key == key), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new GetObjectResponse { ResponseStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)) });
+    }
+
+    private void Authenticate(HttpClient client, string subject)
+    {
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "tests",
+            Audience = "videos",
+            Claims = new Dictionary<string, object> { ["sub"] = subject },
+            SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256)
+        });
+        client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+    }
+
+    public void Dispose() => _factory.Dispose();
+}

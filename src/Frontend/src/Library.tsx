@@ -101,7 +101,7 @@ export function Library({ token, handleError }: VideoPageProps) {
       }
     }
     setLoading(true)
-    load()
+    void load()
     return () => { controller.abort(); clearTimeout(timer) }
   }, [token, refresh, handleError])
 

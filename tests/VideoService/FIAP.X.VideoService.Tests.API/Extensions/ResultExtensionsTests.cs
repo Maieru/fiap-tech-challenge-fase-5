@@ -46,6 +46,6 @@ public sealed class ResultExtensionsTests
 
         var response = result.ToActionResult(_controller, _ => throw new InvalidOperationException());
 
-        Assert.Equal(status, Assert.IsAssignableFrom<IStatusCodeActionResult>(response).StatusCode);
+        Assert.Equal(status, Assert.IsType<IStatusCodeActionResult>(response, exactMatch: false).StatusCode);
     }
 }

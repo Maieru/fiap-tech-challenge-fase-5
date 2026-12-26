@@ -7,6 +7,7 @@ namespace FIAP.X.VideoProcessor.Tests.Infrastructure;
 
 public sealed class FfmpegVideoProcessorTests : IDisposable
 {
+    private static readonly string[] ExpectedFrames = ["frame_0002.png", "frame_0010.png"];
     private readonly DirectoryInfo workDirectory = Directory.CreateTempSubdirectory("fiap-x-tests-");
 
     [Fact]
@@ -76,7 +77,7 @@ public sealed class FfmpegVideoProcessorTests : IDisposable
         Assert.Equal(2, result.Value.FrameCount);
         Assert.Equal(output, result.Value.ArchivePath);
         using var zip = ZipFile.OpenRead(output);
-        Assert.Equal(new[] { "frame_0002.png", "frame_0010.png" }, zip.Entries.Select(entry => entry.FullName));
+        Assert.Equal(ExpectedFrames, zip.Entries.Select(entry => entry.FullName));
         using var reader = new StreamReader(zip.Entries[0].Open());
         Assert.Equal("two", await reader.ReadToEndAsync());
         Assert.Empty(Directory.GetDirectories(Path.GetDirectoryName(output)!));

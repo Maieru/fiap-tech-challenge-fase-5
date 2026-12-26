@@ -32,12 +32,24 @@ jobs:
         if: steps.cache-sonar.outputs.cache-hit != 'true'
         shell: powershell
         run: dotnet tool update dotnet-sonarscanner --tool-path "$env:USERPROFILE\.sonar\cache\scanner"
-      - uses: SonarSource/sonarqube-auth-action@v1.2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+      - name: Frontend coverage
+        working-directory: src/Frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run test:coverage
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
       - name: Build and analyze
         shell: powershell
         run: |
-          & "$env:USERPROFILE\.sonar\cache\scanner\dotnet-sonarscanner" begin /k:"Maieru_fiap-tech-challenge-fase-5" /o:"maieru" /d:sonar.token="${{ steps.auth.outputs.sonar-token }}" '/d:sonar.exclusions=docs/Enunciado/C?digo Original/**' '/d:sonar.cs.vscoveragexml.reportsPaths=TestResults/**/*.xml'
+          & "$env:USERPROFILE\.sonar\cache\scanner\dotnet-sonarscanner" begin /k:"Maieru_fiap-tech-challenge-fase-5" /o:"maieru" /d:sonar.token="${{ steps.auth.outputs.sonar-token }}" `
+            '/d:sonar.exclusions=docs/Enunciado/C?digo Original/**,**/Migrations/**' `
+            '/d:sonar.cs.vscoveragexml.reportsPaths=TestResults/**/*.xml' `
+            '/d:sonar.javascript.lcov.reportPaths=src/Frontend/coverage/lcov.info'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet build ./src/FIAP.X.slnx
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet test ./src/FIAP.X.slnx --no-build --collect "Code Coverage;Format=Xml" --results-directory ./TestResults
