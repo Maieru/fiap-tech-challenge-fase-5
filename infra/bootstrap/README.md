@@ -13,21 +13,72 @@ terraform -chdir=infra/bootstrap state list
 terraform -chdir=infra/bootstrap plan
 ```
 
-O provider usa a assinatura ativa. O backend aponta para uma conta específica, mesmo que a assinatura ativa mude. Confira as duas configurações antes de prosseguir. O estado esperado contém cinco recursos gerenciados e a consulta `azurerm_client_config.current`. Se o plano indicar que precisa criar tudo de novo, confira a assinatura, o workspace `default` e a chave do blob antes de qualquer aplicação.
+O provider usa a assinatura ativa. O backend aponta para uma conta específica, mesmo que a assinatura ativa mude. Confira as duas configurações antes de prosseguir. Se o plano indicar que precisa recriar o grupo ou o armazenamento, confira a assinatura, o workspace `default` e a chave do blob antes de qualquer aplicação.
 
 ## Organização
 
 | Arquivo | Responsabilidade |
 | --- | --- |
 | [backend.tf](backend.tf) | Localização do estado remoto e autenticação pelo Azure CLI com Microsoft Entra ID |
-| [provider.tf](provider.tf) | Versões, provider AzureRM e registro explícito de `Microsoft.Storage` |
+| [provider.tf](provider.tf) | Versões, provider AzureRM e registro explícito de `Microsoft.Storage` e `Microsoft.ManagedIdentity` |
 | [resource-group.tf](resource-group.tf) | Grupo do bootstrap e tags |
 | [storage.tf](storage.tf) | Conta Standard LRS, contêiner privado, versionamento e retenção de exclusões por 14 dias |
 | [access.tf](access.tf) | Identidade e função `Storage Blob Data Contributor` no escopo do contêiner |
-| [variables.tf](variables.tf) | Região, registro do provedor e identidade opcional |
-| [outputs.tf](outputs.tf) | Configuração parcial para outras raízes Terraform |
+| [github-auth.tf](github-auth.tf) | Identidade gerenciada e relação de confiança OIDC com o GitHub |
+| [github-infra-auth.tf](github-infra-auth.tf) | Permissões de leitura do GitHub Actions |
+| [variables.tf](variables.tf) | Região, registro dos provedores e identidade opcional |
+| [outputs.tf](outputs.tf) | Configuração parcial do backend e IDs para o GitHub Actions |
 
 O registro de `Microsoft.Storage` já é gerenciado por esta raiz. Mantenha `register_storage_provider=true`. Se outra pessoa executar o plano, informe em `TF_VAR_state_principal_id` o Object ID do titular original para evitar propor a substituição da permissão. A identidade que executa o Terraform precisa ter acesso ao backend antes da inicialização.
+
+## GitHub Actions com OIDC
+
+O Terraform define a identidade gerenciada `id-fiapx-github-infra` no grupo `rg-fiapx-tfstate`. Para a primeira aplicação, a conta que executa o bootstrap precisa poder registrar `Microsoft.ManagedIdentity`, criar a identidade e a credencial federada e atribuir funções. Se outro processo já gerencia esse registro, defina `register_managed_identity_provider=false` antes da primeira aplicação.
+
+A credencial aceita o emissor `https://token.actions.githubusercontent.com`, o público `api://AzureADTokenExchange` e o [subject imutável do GitHub](https://docs.github.com/en/actions/reference/security/oidc) da branch `main` deste repositório. Jobs com `environment`, eventos `pull_request` e tags usam outros subjects. Proteja a branch e revise quais jobs recebem `id-token: write`.
+
+A identidade recebe `Reader` no grupo do bootstrap. No contêiner `tfstate`, uma [condição de acesso](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-auth-abac-examples) limita `Storage Blob Data Reader` à leitura de `terraform/bootstrap/terraform.tfstate` e à listagem sob `terraform/bootstrap/`. O estado pode conter dados sensíveis. Evite imprimir seu conteúdo nos logs. A identidade não pode bloquear ou gravar o estado, aplicar o bootstrap nem publicar a aplicação.
+
+### Configurar os secrets
+
+Após aplicar o bootstrap com a federação, execute na raiz do repositório.
+
+```powershell
+terraform -chdir=infra/bootstrap output -json github_actions_secrets
+```
+
+Em [Settings → Secrets and variables → Actions → Secrets](https://github.com/Maieru/fiap-tech-challenge-fase-5/settings/secrets/actions), escolha **New repository secret** para cada entrada. Cole só o valor do campo correspondente, sem aspas, e clique em **Add secret**.
+
+| Nome | Valor |
+| --- | --- |
+| `AZURE_CLIENT_ID` | Client ID da identidade gerenciada, disponível após sua criação |
+| `AZURE_TENANT_ID` | ID do diretório Microsoft Entra |
+| `AZURE_SUBSCRIPTION_ID` | ID da assinatura usada pelo bootstrap |
+
+O [login via OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect) usa tokens temporários. Dispensa `AZURE_CLIENT_SECRET` e chaves do Storage. Os secrets são cadastrados no repositório separadamente do Terraform.
+
+### Testar o login
+
+Depois de configurar os secrets, este exemplo de workflow manual em `.github/workflows/azure-login.yml` permite conferir o login na `main` com uma consulta de leitura.
+
+```yaml
+name: Verificar login no Azure
+on: workflow_dispatch
+
+jobs:
+  verificar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az group show --name rg-fiapx-tfstate --query name -o tsv
+```
 
 ## Validação
 

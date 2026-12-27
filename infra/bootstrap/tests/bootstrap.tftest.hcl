@@ -3,6 +3,7 @@ mock_provider "azurerm" {
     defaults = {
       object_id       = "11111111-1111-1111-1111-111111111111"
       subscription_id = "22222222-2222-2222-2222-222222222222"
+      tenant_id       = "44444444-4444-4444-4444-444444444444"
     }
   }
 }
@@ -11,8 +12,11 @@ run "student_bootstrap" {
   command = plan
 
   assert {
-    condition     = one(azurerm_resource_provider_registration.storage).name == "Microsoft.Storage"
-    error_message = "Somente Microsoft.Storage deve ser registrado."
+    condition = (
+      one(azurerm_resource_provider_registration.storage).name == "Microsoft.Storage" &&
+      one(azurerm_resource_provider_registration.managed_identity).name == "Microsoft.ManagedIdentity"
+    )
+    error_message = "O bootstrap deve registrar os provedores de armazenamento e identidade gerenciada."
   }
 
   assert {
@@ -56,18 +60,53 @@ run "student_bootstrap" {
   }
 }
 
+run "github_actions_oidc" {
+  command = plan
+
+  assert {
+    condition = (
+      azurerm_federated_identity_credential.github_actions_infra.issuer == "https://token.actions.githubusercontent.com" &&
+      one(azurerm_federated_identity_credential.github_actions_infra.audience) == "api://AzureADTokenExchange" &&
+      azurerm_federated_identity_credential.github_actions_infra.subject == "repo:Maieru@67087888/fiap-tech-challenge-fase-5@1494977146:ref:refs/heads/main"
+    )
+    error_message = "A federação deve aceitar somente tokens do GitHub para o Azure na main deste repositório."
+  }
+
+  assert {
+    condition = (
+      azurerm_role_assignment.github_infra_reader.role_definition_name == "Reader" &&
+      azurerm_role_assignment.github_bootstrap_state_reader.role_definition_name == "Storage Blob Data Reader" &&
+      azurerm_role_assignment.github_bootstrap_state_reader.condition_version == "2.0" &&
+      strcontains(azurerm_role_assignment.github_bootstrap_state_reader.condition, "StringEquals 'terraform/bootstrap/terraform.tfstate'") &&
+      strcontains(azurerm_role_assignment.github_bootstrap_state_reader.condition, "StringStartsWith 'terraform/bootstrap/'")
+    )
+    error_message = "O Actions deve ter somente leitura, com acesso aos blobs restrito ao bootstrap."
+  }
+
+  assert {
+    condition = (
+      toset(keys(output.github_actions_secrets)) == toset(["AZURE_CLIENT_ID", "AZURE_SUBSCRIPTION_ID", "AZURE_TENANT_ID"]) &&
+      output.github_actions_secrets.AZURE_SUBSCRIPTION_ID == data.azurerm_client_config.current.subscription_id &&
+      output.github_actions_secrets.AZURE_TENANT_ID == data.azurerm_client_config.current.tenant_id
+    )
+    error_message = "Exponha apenas os três IDs necessários para azure/login."
+  }
+}
+
 run "existing_registration" {
   command = plan
 
   variables {
-    register_storage_provider = false
-    location                  = "canadacentral"
-    state_principal_id        = "33333333-3333-3333-3333-333333333333"
+    register_storage_provider          = false
+    register_managed_identity_provider = false
+    location                           = "canadacentral"
+    state_principal_id                 = "33333333-3333-3333-3333-333333333333"
   }
 
   assert {
     condition = (
       length(azurerm_resource_provider_registration.storage) == 0 &&
+      length(azurerm_resource_provider_registration.managed_identity) == 0 &&
       azurerm_storage_account.state.location == var.location &&
       azurerm_role_assignment.state.principal_id == var.state_principal_id
     )

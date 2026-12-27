@@ -25,3 +25,12 @@ resource "azurerm_resource_provider_registration" "storage" {
     prevent_destroy = true
   }
 }
+
+resource "azurerm_resource_provider_registration" "managed_identity" {
+  count = var.register_managed_identity_provider ? 1 : 0
+  name  = "Microsoft.ManagedIdentity"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

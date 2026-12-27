@@ -17,6 +17,13 @@ variable "register_storage_provider" {
   nullable    = false
 }
 
+variable "register_managed_identity_provider" {
+  description = "Gerencia o registro de Microsoft.ManagedIdentity nesta assinatura. Desative antes da primeira aplicação do OIDC se já estiver registrado externamente."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "state_principal_id" {
   description = "Object ID do principal do Entra ID que acessará o estado. Por padrão usa a identidade autenticada."
   type        = string
