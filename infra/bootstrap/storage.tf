@@ -17,6 +17,10 @@ resource "azurerm_storage_account" "state" {
   default_to_oauth_authentication = true
   local_user_enabled              = false
 
+  identity {
+    type = "SystemAssigned"
+  }
+
   blob_properties {
     versioning_enabled = true
 

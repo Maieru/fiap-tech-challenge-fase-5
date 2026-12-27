@@ -8,7 +8,7 @@ internal sealed class MailpitEmailService(string from, string host, int port) : 
 {
     public async Task SendAsync(string recipient, string subject, string body, CancellationToken cancellationToken)
     {
-        using var client = new SmtpClient(host, port);
+        using var client = new SmtpClient(host, port) { EnableSsl = true };
         using var message = new MailMessage(from, recipient, subject, body)
         {
             SubjectEncoding = Encoding.UTF8,

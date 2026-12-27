@@ -15,6 +15,7 @@
         "azurite": "StartWithoutDebugging",
         "video-processor": "StartDebugging",
         "postgres": "StartWithoutDebugging",
+        "mailpit-tls": "StartWithoutDebugging",
         "mailpit": "StartWithoutDebugging",
         "video-service": "StartDebugging"
       }

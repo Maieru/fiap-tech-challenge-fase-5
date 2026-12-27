@@ -214,8 +214,33 @@ services:
       timeout: 5s
       retries: 15
 
+  mailpit-tls:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0
+    network_mode: none
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -s /private/mailpit.key ] || ! openssl x509 -in /public/mailpit.crt -noout -checkend 86400 2>/dev/null; then
+          openssl req -x509 -newkey rsa:2048 -noenc -days 365 -subj /CN=mailpit \
+            -addext 'subjectAltName=DNS:mailpit' -addext 'basicConstraints=critical,CA:FALSE' \
+            -addext 'extendedKeyUsage=serverAuth' -keyout /private/mailpit.key -out /public/mailpit.crt
+        fi
+    volumes:
+      - mailpit-private:/private
+      - mailpit-public:/public
+
   mailpit:
     image: axllent/mailpit:v1.35.1
+    depends_on:
+      mailpit-tls:
+        condition: service_completed_successfully
+    environment:
+      MP_SMTP_TLS_CERT: /public/mailpit.crt
+      MP_SMTP_TLS_KEY: /private/mailpit.key
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+    volumes:
+      - mailpit-private:/private:ro
+      - mailpit-public:/public:ro
     ports:
       - "127.0.0.1:8025:8025"
 
@@ -225,6 +250,8 @@ services:
       dockerfile: VideoService/FIAP.X.VideoService.API/Dockerfile
     ports:
       - "127.0.0.1:15127:8080"
+    volumes:
+      - mailpit-public:/etc/fiap/mailpit:ro
     depends_on:
       mailpit:
         condition: service_started
@@ -243,6 +270,7 @@ services:
       Email__From: notificacoes@fiap-x.test
       Email__SmtpHost: mailpit
       Email__SmtpPort: "1025"
+      SSL_CERT_DIR: /etc/ssl/certs:/etc/fiap/mailpit
       ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
       Database__MigrateOnStartup: "true"
       Storage__ConnectionString: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
@@ -253,6 +281,8 @@ services:
       Authentication__Schemes__Bearer__SigningKeys__0__Value: ZmlhcC14LWxvY2FsLWRlYnVnLW9ubHktand0LXNpZ25pbmcta2V5
 
 volumes:
+  mailpit-private:
+  mailpit-public:
   collector-state:
   prometheus-data:
   loki-data:

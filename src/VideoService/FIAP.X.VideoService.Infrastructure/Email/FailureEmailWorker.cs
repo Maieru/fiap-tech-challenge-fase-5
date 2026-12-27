@@ -73,7 +73,8 @@ internal sealed class FailureEmailWorker(IServiceScopeFactory scopes, ILogger<Fa
             if (result.IsSuccess)
             {
                 row.EmailSentAt = DateTimeOffset.UtcNow;
-                logger.LogInformation("Provider accepted the failure email for video {VideoId}.", row.Id);
+                if (logger.IsEnabled(LogLevel.Information))
+                    logger.LogInformation("Provider accepted the failure email for video {VideoId}.", row.Id);
             }
             else
             {

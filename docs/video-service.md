@@ -94,7 +94,9 @@ Eventos Kafka repetidos não agendam novos avisos. Se o provedor aceitar a mensa
 
 1. Na raiz do projeto, execute `docker compose -f src/docker-compose.yml up -d --build`. O Video Service aplica a migração `VideoFailureEmails` na inicialização.
 2. Crie um arquivo inválido com `Set-Content -Path "$env:TEMP/falha.mp4" -Value "teste"` no PowerShell. Faça login no [FIAP X](http://127.0.0.1:5173) e envie o arquivo. A extensão permite o upload e o conteúdo provoca falha na extração.
-3. Aguarde **Falhou** no Histórico. Abra o [Mailpit](http://127.0.0.1:8025) e confira o destinatário e o identificador do vídeo. O Mailpit captura as mensagens de todas as contas locais sem encaminhá-las para fora do Compose. O SMTP fica na rede interna em `mailpit:1025`.
+3. Aguarde **Falhou** no Histórico. Abra o [Mailpit](http://127.0.0.1:8025) e confira o destinatário e o identificador do vídeo. O Mailpit captura as mensagens de todas as contas locais sem encaminhá-las para fora do Compose.
+
+O SMTP em `mailpit:1025` exige STARTTLS. O serviço `mailpit-tls` gera um certificado local na primeira inicialização e o renova ao iniciar com menos de um dia de validade. O Video Service recebe apenas o certificado público em um volume de leitura. A chave privada fica em um volume separado do Compose. Ao usar um servidor SMTP fora do Compose, configure um certificado confiável para o nome em `Email__SmtpHost`.
 
 ### Configurar o Azure Communication Services Email
 

@@ -22,7 +22,7 @@ O provider usa a assinatura ativa. O backend aponta para uma conta específica, 
 | [backend.tf](backend.tf) | Localização do estado remoto e autenticação pelo Azure CLI com Microsoft Entra ID |
 | [provider.tf](provider.tf) | Versões, provider AzureRM e registro explícito de `Microsoft.Storage` e `Microsoft.ManagedIdentity` |
 | [resource-group.tf](resource-group.tf) | Grupo do bootstrap e tags |
-| [storage.tf](storage.tf) | Conta Standard LRS, contêiner privado, versionamento e retenção de exclusões por 14 dias |
+| [storage.tf](storage.tf) | Conta Standard LRS com identidade atribuída pelo sistema, contêiner privado, versionamento e retenção de exclusões por 14 dias |
 | [access.tf](access.tf) | Identidade e função `Storage Blob Data Contributor` no escopo do contêiner |
 | [github-auth.tf](github-auth.tf) | Identidade gerenciada e relação de confiança OIDC com o GitHub |
 | [github-infra-auth.tf](github-infra-auth.tf) | Permissões de leitura do GitHub Actions |

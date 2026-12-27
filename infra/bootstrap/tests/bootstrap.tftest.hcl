@@ -32,12 +32,13 @@ run "student_bootstrap" {
   assert {
     condition = (
       azurerm_storage_account.state.https_traffic_only_enabled &&
+      one(azurerm_storage_account.state.identity).type == "SystemAssigned" &&
       azurerm_storage_account.state.min_tls_version == "TLS1_2" &&
       !azurerm_storage_account.state.shared_access_key_enabled &&
       !azurerm_storage_account.state.allow_nested_items_to_be_public &&
       azurerm_storage_container.state.container_access_type == "private"
     )
-    error_message = "O estado deve exigir HTTPS e permanecer privado, sem autenticação por chave da conta."
+    error_message = "A conta deve ter identidade gerenciada, exigir HTTPS e manter o estado privado, sem autenticação por chave."
   }
 
   assert {
