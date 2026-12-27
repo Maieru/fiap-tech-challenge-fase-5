@@ -14,9 +14,12 @@ run "student_bootstrap" {
   assert {
     condition = (
       one(azurerm_resource_provider_registration.storage).name == "Microsoft.Storage" &&
-      one(azurerm_resource_provider_registration.managed_identity).name == "Microsoft.ManagedIdentity"
+      one(azurerm_resource_provider_registration.managed_identity).name == "Microsoft.ManagedIdentity" &&
+      toset(keys(azurerm_resource_provider_registration.shared)) == toset([
+        "Microsoft.App", "Microsoft.ContainerRegistry", "Microsoft.Network", "Microsoft.OperationalInsights"
+      ])
     )
-    error_message = "O bootstrap deve registrar os provedores de armazenamento e identidade gerenciada."
+    error_message = "O bootstrap deve registrar os provedores de estado, identidade e infraestrutura compartilhada."
   }
 
   assert {
@@ -98,16 +101,19 @@ run "existing_registration" {
   command = plan
 
   variables {
-    register_storage_provider          = false
-    register_managed_identity_provider = false
-    location                           = "canadacentral"
-    state_principal_id                 = "33333333-3333-3333-3333-333333333333"
+    register_storage_provider              = false
+    register_managed_identity_provider     = false
+    externally_registered_shared_providers = ["Microsoft.Network"]
+    location                               = "canadacentral"
+    state_principal_id                     = "33333333-3333-3333-3333-333333333333"
   }
 
   assert {
     condition = (
       length(azurerm_resource_provider_registration.storage) == 0 &&
       length(azurerm_resource_provider_registration.managed_identity) == 0 &&
+      !contains(keys(azurerm_resource_provider_registration.shared), "Microsoft.Network") &&
+      length(azurerm_resource_provider_registration.shared) == 3 &&
       azurerm_storage_account.state.location == var.location &&
       azurerm_role_assignment.state.principal_id == var.state_principal_id
     )

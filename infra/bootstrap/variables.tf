@@ -24,6 +24,13 @@ variable "register_managed_identity_provider" {
   nullable    = false
 }
 
+variable "externally_registered_shared_providers" {
+  description = "Provedores do shared que já têm registro gerenciado fora deste bootstrap."
+  type        = set(string)
+  default     = []
+  nullable    = false
+}
+
 variable "state_principal_id" {
   description = "Object ID do principal do Entra ID que acessará o estado. Por padrão usa a identidade autenticada."
   type        = string

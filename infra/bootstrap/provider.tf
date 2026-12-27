@@ -34,3 +34,18 @@ resource "azurerm_resource_provider_registration" "managed_identity" {
     prevent_destroy = true
   }
 }
+
+# Subscription registrations outlive the application environment.
+resource "azurerm_resource_provider_registration" "shared" {
+  for_each = setsubtract([
+    "Microsoft.App",
+    "Microsoft.ContainerRegistry",
+    "Microsoft.Network",
+    "Microsoft.OperationalInsights",
+  ], var.externally_registered_shared_providers)
+  name = each.key
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

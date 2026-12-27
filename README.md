@@ -16,7 +16,7 @@ Em caso de falha no processamento, consulte a mensagem no [Mailpit local](http:/
 
 ## Migração para o Azure
 
-O [bootstrap do Terraform](infra/bootstrap/README.md) mantém seu estado no Azure Blob Storage. O guia mostra como conectar ao backend existente e conferir o plano sem provisionar recursos.
+O [bootstrap do Terraform](infra/bootstrap/README.md) mantém o estado remoto e configura a federação com o GitHub Actions. A segunda etapa, [shared](infra/shared/README.md), define a rede, o ambiente do Container Apps, o registro de imagens, as identidades e o armazenamento dos vídeos em desenvolvimento.
 
 O [plano de migração](docs/azure.md) descreve como os serviços usam Blob Storage, Event Hubs e Azure Communication Services Email. O Compose usa Azurite, Kafka e Mailpit sem exigir assinatura ou credenciais de nuvem.
 

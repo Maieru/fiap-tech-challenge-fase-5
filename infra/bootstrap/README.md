@@ -20,7 +20,7 @@ O provider usa a assinatura ativa. O backend aponta para uma conta específica, 
 | Arquivo | Responsabilidade |
 | --- | --- |
 | [backend.tf](backend.tf) | Localização do estado remoto e autenticação pelo Azure CLI com Microsoft Entra ID |
-| [provider.tf](provider.tf) | Versões, provider AzureRM e registro explícito de `Microsoft.Storage` e `Microsoft.ManagedIdentity` |
+| [provider.tf](provider.tf) | Versões, provider AzureRM e registros da assinatura usados pelo bootstrap e pelo shared |
 | [resource-group.tf](resource-group.tf) | Grupo do bootstrap e tags |
 | [storage.tf](storage.tf) | Conta Standard LRS com identidade atribuída pelo sistema, contêiner privado, versionamento e retenção de exclusões por 14 dias |
 | [access.tf](access.tf) | Identidade e função `Storage Blob Data Contributor` no escopo do contêiner |
@@ -30,6 +30,10 @@ O provider usa a assinatura ativa. O backend aponta para uma conta específica, 
 | [outputs.tf](outputs.tf) | Configuração parcial do backend e IDs para o GitHub Actions |
 
 O registro de `Microsoft.Storage` já é gerenciado por esta raiz. Mantenha `register_storage_provider=true`. Se outra pessoa executar o plano, informe em `TF_VAR_state_principal_id` o Object ID do titular original para evitar propor a substituição da permissão. A identidade que executa o Terraform precisa ter acesso ao backend antes da inicialização.
+
+## Provedores do ambiente
+
+O [shared](../shared/README.md) depende dos registros de `Microsoft.Network`, `Microsoft.ContainerRegistry`, `Microsoft.App` e `Microsoft.OperationalInsights`. O bootstrap gerencia esses registros para preservá-los entre recriações do ambiente. Se outro processo já gerenciar algum deles, informe os nomes em `externally_registered_shared_providers` antes da primeira aplicação desses registros. Mantenha no Terraform os registros já controlados por esta raiz.
 
 ## GitHub Actions com OIDC
 
@@ -96,4 +100,4 @@ A migração inicial foi realizada pelo [`terraform init -migrate-state`](https:
 
 O arquivo `.terraform/terraform.tfstate` contém os metadados locais do backend. O estado dos recursos fica no blob. Proteja as cópias de segurança locais, mantenha os arquivos de estado fora do Git e versione o [lock dos providers](.terraform.lock.hcl). A proteção `prevent_destroy` atua enquanto os blocos de recurso estão presentes e não impede exclusões diretas no Azure.
 
-A infraestrutura da aplicação usará outra raiz e uma chave exclusiva por ambiente, por exemplo `terraform/dev/terraform.tfstate`. A saída `backend_config` fornece os parâmetros comuns. Nunca reutilize a chave do bootstrap para a aplicação.
+A infraestrutura da aplicação usa uma chave exclusiva por ambiente e etapa, como `terraform/dev/shared/terraform.tfstate`. A saída `backend_config` fornece os parâmetros comuns. Nunca reutilize a chave do bootstrap para a aplicação.
