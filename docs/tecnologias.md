@@ -73,5 +73,5 @@ O [plano para o Azure](azure.md) separa as integrações implementadas da infrae
 
 - **Testes.** Usar xUnit para validar as transições de estado e a autorização por proprietário. Nos testes de integração, usar Testcontainers para iniciar PostgreSQL e Kafka e verificar a publicação de pedidos pendentes e o consumo de eventos duplicados.
 - **CI/CD.** Usar GitHub Actions para compilar, executar testes e gerar as imagens Docker. Na etapa de entrega para o Azure, publicar as imagens no Container Registry e atualizar o Container Apps.
-- **Infraestrutura.** Versionar a configuração local do Docker Compose e planejar o Terraform para a etapa de implantação no Azure.
+- **Infraestrutura.** Manter o Docker Compose local e usar o [bootstrap do Terraform](../infra/bootstrap/README.md) para preparar o estado remoto antes da implantação no Azure.
 - **Monitoramento.** Acompanhar o tempo entre upload e conclusão, o atraso de cada grupo Kafka, os pedidos pendentes na tabela de saída e a taxa de falhas do FFmpeg. Incluir o `videoId` nos logs dos dois serviços para rastrear um processamento.

@@ -16,6 +16,8 @@ Em caso de falha no processamento, consulte a mensagem no [Mailpit local](http:/
 
 ## Migração para o Azure
 
+O [bootstrap do Terraform](infra/bootstrap/README.md) mantém seu estado no Azure Blob Storage. O guia mostra como conectar ao backend existente e conferir o plano sem provisionar recursos.
+
 O [plano de migração](docs/azure.md) descreve como os serviços usam Blob Storage, Event Hubs e Azure Communication Services Email. O Compose usa Azurite, Kafka e Mailpit sem exigir assinatura ou credenciais de nuvem.
 
 Se já houver vídeos no ambiente anterior, [preserve e transfira os arquivos](docs/azure.md#preservar-arquivos-existentes) antes de trocar o armazenamento. O volume do Azurite começa vazio.

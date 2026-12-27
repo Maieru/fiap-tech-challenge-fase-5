@@ -464,3 +464,18 @@ FodyWeavers.xsd
 
 # Data
 **/src/chat/CustomerSupport/data/manual-chunks.json
+
+# Terraform local state, working directories, saved plans and deployment settings
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfplan.*
+*.tfvars
+*.tfvars.json
+*.tfbackend
+**/infra/**/crash*.log
+**/infra/**/override.tf
+**/infra/**/*_override.tf
+**/infra/**/override.tf.json
+**/infra/**/*_override.tf.json

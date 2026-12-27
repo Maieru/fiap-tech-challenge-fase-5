@@ -1,6 +1,6 @@
 # FIAP X no Azure
 
-Esta etapa prepara o código para trocar os provedores por configuração. O desenvolvimento continua inteiramente local. O provisionamento, o Terraform e a publicação ficam para a próxima etapa.
+Os serviços trocam de provedor por configuração. O desenvolvimento continua inteiramente local. O [bootstrap do Terraform](../infra/bootstrap/README.md) já usa o backend remoto no Azure Blob Storage. O provisionamento e a publicação da aplicação ficam para uma etapa posterior.
 
 | Componente | Docker Compose | Integração para a nuvem |
 | --- | --- | --- |
@@ -81,6 +81,6 @@ O novo volume `azurite-data` começa vazio. Trocar de provedor não copia o cont
 ## Próxima etapa de infraestrutura
 
 - Confirmar assinatura, região, cotas e saldo estudantil. Estimar os custos de capacidade por hora, armazenamento, tráfego e telemetria para uma janela de demonstração.
-- Planejar Terraform para os recursos descritos na [arquitetura proposta](tecnologias.md#do-ambiente-local-ao-azure), identidades e segredos. Prever a execução dos consumidores mesmo quando não houver tráfego HTTP.
+- Usar o backend remoto com uma chave por ambiente em uma raiz Terraform separada para os recursos da [arquitetura proposta](tecnologias.md#do-ambiente-local-ao-azure), identidades e segredos. Prever a execução dos consumidores mesmo quando não houver tráfego HTTP.
 - Validar o roteamento de `/auth`, `/videos` e `/otel`, o limite de upload de 100 MiB e a proteção dos endpoints. Manter os dois bancos PostgreSQL separados e usar TLS.
 - Em um ambiente próprio de homologação, testar acesso aos blobs por identidade, entrega real de e-mail, reentrega de mensagens e recuperação após indisponibilidade. Conferir a telemetria antes de liberar a demonstração.
