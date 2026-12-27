@@ -4,6 +4,7 @@ using FIAP.X.VideoService.Application.UseCases.Videos.GetVideo;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoDetails;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoZip;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
+using FIAP.X.VideoService.Application.UseCases.Videos.SendFailureEmail;
 using FIAP.X.VideoService.Application.UseCases.Videos.UploadVideo;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<IGetVideoDetailsUseCase, GetVideoDetailsUseCase>();
         services.AddScoped<IGetVideoZipUseCase, GetVideoZipUseCase>();
         services.AddScoped<IListVideosUseCase, ListVideosUseCase>();
+        services.AddScoped<ISendFailureEmailUseCase, SendFailureEmailUseCase>();
         services.AddScoped<IUploadVideoUseCase, UploadVideoUseCase>();
         return services;
     }

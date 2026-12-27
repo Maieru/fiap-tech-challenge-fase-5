@@ -80,6 +80,38 @@ O [VideoEventsConsumerWorker](../src/VideoService/FIAP.X.VideoService.Infrastruc
 
 O primeiro resultado final prevalece. Se uma mensagem for entregue novamente ou o início chegar depois da conclusão, o vídeo mantém o resultado. O consumidor confirma a leitura após a operação no banco. Eventos inválidos ou de vídeos ausentes vão para `video.events.dlq` antes da confirmação. Em falhas de infraestrutura, o consumidor retoma a leitura a partir do último offset confirmado.
 
+## Avisos de falha por e-mail
+
+O upload usa a claim `email` do JWT validado. O endereço fica no Video Service e não passa pelo Kafka, pelo formulário de upload ou pelas respostas da API. Vídeos antigos e tokens sem um endereço válido continuam funcionando sem gerar avisos.
+
+O primeiro evento que leva o vídeo a `Failed` agenda o aviso na mesma gravação no PostgreSQL. O [FailureEmailWorker](../src/VideoService/FIAP.X.VideoService.Infrastructure/Email/FailureEmailWorker.cs) seleciona um vídeo por vez com `FOR UPDATE SKIP LOCKED`. O [SendFailureEmail](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/SendFailureEmail/SendFailureEmailUseCase.cs) informa o nome e o ID do vídeo, o motivo em português e como tentar novamente. Um motivo desconhecido recebe uma mensagem genérica.
+
+O worker espera até 15 segundos por tentativa. Se o envio falhar, tenta novamente após 5 segundos, 30 segundos, 2 minutos, 10 minutos, 1 hora e 6 horas. A tabela `videos` registra a contagem em `EmailAttempts`, o próximo envio em `NextEmailAttemptAt` e o aceite do provedor em `EmailSentAt`. Após a última falha, o worker registra um erro no log. O endereço é apagado quando o vídeo termina com sucesso, quando o provedor aceita a mensagem ou quando as tentativas se esgotam. Excluir o vídeo remove um aviso ainda pendente.
+
+Eventos Kafka repetidos não agendam novos avisos. Se o provedor aceitar a mensagem e o processo cair antes da confirmação no PostgreSQL, uma nova tentativa pode gerar uma cópia.
+
+### Testar no Docker Compose
+
+1. Na raiz do projeto, execute `docker compose -f src/docker-compose.yml up -d --build`. O Video Service aplica a migração `VideoFailureEmails` na inicialização.
+2. Crie um arquivo inválido com `Set-Content -Path "$env:TEMP/falha.mp4" -Value "teste"` no PowerShell. Faça login no [FIAP X](http://127.0.0.1:5173) e envie o arquivo. A extensão permite o upload e o conteúdo provoca falha na extração.
+3. Aguarde **Falhou** no Histórico. Abra o [Mailpit](http://127.0.0.1:8025) e confira o destinatário e o identificador do vídeo. O Mailpit captura as mensagens de todas as contas locais sem encaminhá-las para fora do Compose. O SMTP fica na rede interna em `mailpit:1025`.
+
+### Configurar o Amazon SES na AWS
+
+Configure estas variáveis no **Video Service** do ambiente AWS. Substitua o remetente pelo endereço verificado na região escolhida.
+
+```dotenv
+Email__Provider=SES
+Email__From=remetente@example.com
+Email__Region=us-east-1
+```
+
+1. [Verifique o remetente no SES](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html). Pode ser um endereço individual. No [sandbox do SES](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html), verifique também as contas destinatárias da demonstração na mesma região.
+2. Conceda à role do Video Service a [permissão IAM](https://docs.aws.amazon.com/ses/latest/dg/control-user-access.html) `ses:SendEmail` limitada à identidade remetente, por exemplo `arn:aws:ses:us-east-1:123456789012:identity/remetente@example.com`. O SDK usa as credenciais do ambiente. As credenciais do MinIO no Compose são exclusivas do ambiente local.
+3. Aplique a migração antes de iniciar a nova versão ou habilite `Database__MigrateOnStartup=true`. Sem `Email__Provider` e `Email__From`, o worker fica desligado e os avisos pendentes aguardam a configuração.
+
+O cadastro atual valida o formato do e-mail. Antes de abrir o serviço ao público, confirme a titularidade do endereço no cadastro para evitar envios a terceiros.
+
 ## Listar os vídeos do usuário
 
 `GET /videos` consulta o histórico do proprietário identificado pela claim `sub` do JWT. A API retorna `200 OK` com os envios em ordem decrescente de data, usando o ID em ordem decrescente para desempatar. Se o usuário ainda não tiver vídeos, o corpo será `{"videos":[]}`.

@@ -9,6 +9,28 @@ public sealed class VideoTests
     private readonly Video _video = Video.Create(Guid.NewGuid(), "owner", "test.mp4", "uploads/test.mp4", 42, DateTimeOffset.UtcNow);
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("invalid")]
+    [InlineData("other@example.com, user@example.com")]
+    [InlineData("user@example.com\r\nBcc: other@example.com")]
+    public void Does_not_notify_without_a_single_valid_recipient(string? email)
+    {
+        var video = Video.Create(Guid.NewGuid(), "owner", "test.mp4", "test.mp4", 42, DateTimeOffset.UtcNow, email);
+        video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Failed, Guid.NewGuid()));
+        Assert.Null(video.NotificationEmail);
+        Assert.Null(video.FailureEmailRecipient);
+    }
+
+    [Fact]
+    public void Discards_the_contact_when_a_video_completes()
+    {
+        var video = Video.Create(Guid.NewGuid(), "owner", "test.mp4", "test.mp4", 42, DateTimeOffset.UtcNow, "user@example.com");
+        video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Completed, Guid.NewGuid(), "frames.zip", 4));
+        Assert.False(video.ApplyProcessingUpdate(new VideoProcessing(VideoStatus.Failed, Guid.NewGuid())));
+        Assert.Null(video.NotificationEmail);
+    }
+
+    [Theory]
     [InlineData(VideoStatus.Completed)]
     [InlineData(VideoStatus.Failed)]
     public void Keeps_the_first_result_on_redelivery_or_late_events(VideoStatus status)

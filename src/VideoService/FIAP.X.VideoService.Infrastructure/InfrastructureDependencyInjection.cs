@@ -1,9 +1,12 @@
 using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
+using Amazon.SimpleEmailV2;
 using Confluent.Kafka;
 using FIAP.X.VideoService.Application.Abstractions;
+using FIAP.X.VideoService.Domain.Entities;
 using FIAP.X.VideoService.Domain.Interfaces;
+using FIAP.X.VideoService.Infrastructure.Email;
 using FIAP.X.VideoService.Infrastructure.Messaging;
 using FIAP.X.VideoService.Infrastructure.Persistence;
 using FIAP.X.VideoService.Infrastructure.Persistence.Repositories;
@@ -23,6 +26,7 @@ public static class InfrastructureDependencyInjection
             options.UseNpgsql(configuration.GetConnectionString("Videos") ??
                 throw new InvalidOperationException("Set ConnectionStrings__Videos.")));
         services.AddScoped<IVideoRepository, VideoRepository>();
+        AddEmail(services, configuration);
 
         var bootstrapServers = configuration["Kafka:BootstrapServers"];
         if (!string.IsNullOrWhiteSpace(bootstrapServers))
@@ -68,5 +72,40 @@ public static class InfrastructureDependencyInjection
                 provider.GetRequiredService<ILogger<S3VideoStorage>>()));
 
         return services;
+    }
+
+    private static void AddEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        var provider = configuration["Email:Provider"];
+        var from = configuration["Email:From"];
+        if (string.IsNullOrWhiteSpace(provider) && string.IsNullOrWhiteSpace(from))
+        {
+            // Standalone API and migration tools can run without a mail transport.
+            services.AddSingleton<IEmailService>(_ => throw new InvalidOperationException("Email delivery is not configured."));
+            return;
+        }
+
+        if (from is null || !Video.IsValidEmail(from))
+            throw new InvalidOperationException("Set Email__From to a valid sender address.");
+
+        if (string.Equals(provider, "Mailpit", StringComparison.OrdinalIgnoreCase))
+        {
+            var host = configuration["Email:SmtpHost"] ?? "localhost";
+            if (!int.TryParse(configuration["Email:SmtpPort"] ?? "1025", out var port) || port is < 1 or > 65535)
+                throw new InvalidOperationException("Set Email__SmtpPort to a valid port number.");
+            services.AddSingleton<IEmailService>(new MailpitEmailService(from, host, port));
+        }
+        else if (string.Equals(provider, "SES", StringComparison.OrdinalIgnoreCase))
+        {
+            var region = configuration["Email:Region"] ?? configuration["AWS_REGION"] ?? configuration["Storage:Region"] ?? "us-east-1";
+            services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client(RegionEndpoint.GetBySystemName(region)));
+            services.AddSingleton<IEmailService>(sp => new SesEmailService(sp.GetRequiredService<IAmazonSimpleEmailServiceV2>(), from));
+        }
+        else
+        {
+            throw new InvalidOperationException("Set Email__Provider to Mailpit or SES.");
+        }
+
+        services.AddHostedService<FailureEmailWorker>();
     }
 }

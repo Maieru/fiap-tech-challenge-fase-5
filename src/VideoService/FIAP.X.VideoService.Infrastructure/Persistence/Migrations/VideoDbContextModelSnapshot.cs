@@ -65,6 +65,12 @@ namespace FIAP.X.VideoService.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("EmailAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("EmailSentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("FailureReason")
                         .HasColumnType("text");
 
@@ -73,6 +79,13 @@ namespace FIAP.X.VideoService.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("LastEventId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("NextEmailAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NotificationEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
 
                     b.Property<string>("ObjectKey")
                         .IsRequired()
@@ -111,6 +124,9 @@ namespace FIAP.X.VideoService.Infrastructure.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NextEmailAttemptAt")
+                        .HasFilter("\"NextEmailAttemptAt\" IS NOT NULL");
 
                     b.HasIndex("OwnerId", "UploadedAt");
 

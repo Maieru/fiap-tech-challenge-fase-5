@@ -12,6 +12,8 @@ Abra o [FIAP X](http://127.0.0.1:5173), crie uma conta e envie um vídeo por vez
 
 O [guia do frontend](src/Frontend/README.md) explica como executar o React fora do Docker e testar o fluxo no navegador.
 
+Em caso de falha no processamento, consulte a mensagem no [Mailpit local](http://127.0.0.1:8025). O [guia de notificações](docs/video-service.md#avisos-de-falha-por-e-mail) explica como simular uma falha e configurar o Amazon SES na AWS.
+
 ## Monitoramento
 
 Abra o [painel FIAP X no Grafana](http://127.0.0.1:3000/d/fiap-x) com o usuário `admin` e a senha local `fiap-local-development`. Para escolher outra senha, defina `FIAP_GRAFANA_PASSWORD` antes da primeira inicialização do volume do Grafana.

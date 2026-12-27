@@ -38,6 +38,8 @@ public sealed class VideosControllerTests : IDisposable
         {
             builder.UseSetting("Database:MigrateOnStartup", "false");
             builder.UseSetting("Kafka:BootstrapServers", "");
+            builder.UseSetting("Email:Provider", "");
+            builder.UseSetting("Email:From", "");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IDbContextOptionsConfiguration<VideoDbContext>>();
@@ -121,6 +123,43 @@ public sealed class VideosControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task Queues_only_the_first_failure_for_the_token_email_and_never_exposes_it()
+    {
+        using var client = _factory.CreateClient();
+        Authenticate(client, "owner", "owner@example.com");
+        _storage.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PutObjectResponse());
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("video"), "video", "film.mp4" },
+            { new StringContent("other@example.com"), "email" }
+        };
+        using var accepted = await client.PostAsync("/videos", form);
+        var upload = await accepted.Content.ReadFromJsonAsync<UploadVideoResponse>();
+        Assert.NotNull(upload);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<VideoDbContext>();
+        var repository = scope.ServiceProvider.GetRequiredService<IVideoRepository>();
+        var row = await db.Videos.SingleAsync();
+        Assert.Equal("owner@example.com", row.NotificationEmail);
+        Assert.Null(row.NextEmailAttemptAt);
+        var failure = new VideoProcessing(VideoStatus.Failed, Guid.NewGuid(), FailureReason: "Invalid video");
+        Assert.True(await repository.ApplyProcessingUpdateAsync(upload.VideoId, failure));
+        Assert.NotNull(row.NextEmailAttemptAt);
+        Assert.DoesNotContain("owner@example.com", await client.GetStringAsync($"/videos/{upload.VideoId}/details"));
+        Assert.DoesNotContain("owner@example.com", await client.GetStringAsync("/videos"));
+
+        row.EmailAttempts = 1;
+        row.NextEmailAttemptAt = DateTimeOffset.UtcNow.AddMinutes(5);
+        var scheduled = row.NextEmailAttemptAt;
+        await db.SaveChangesAsync();
+        Assert.True(await repository.ApplyProcessingUpdateAsync(upload.VideoId, failure));
+        Assert.True(await repository.ApplyProcessingUpdateAsync(upload.VideoId, failure with { MessageId = Guid.NewGuid() }));
+        Assert.Equal(scheduled, row.NextEmailAttemptAt);
+        Assert.Equal(1, row.EmailAttempts);
+    }
+
+    [Fact]
     public async Task Only_the_owner_can_list_and_download_the_original_and_completed_archive()
     {
         using var client = _factory.CreateClient();
@@ -196,13 +235,17 @@ public sealed class VideosControllerTests : IDisposable
             .ReturnsAsync(() => new GetObjectResponse { ResponseStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)) });
     }
 
-    private void Authenticate(HttpClient client, string subject)
+    private void Authenticate(HttpClient client, string subject, string? email = null)
     {
+        var claims = new Dictionary<string, object> { ["sub"] = subject };
+        if (email is not null)
+            claims["email"] = email;
+
         var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = "tests",
             Audience = "videos",
-            Claims = new Dictionary<string, object> { ["sub"] = subject },
+            Claims = claims,
             SigningCredentials = new SigningCredentials(_key, SecurityAlgorithms.HmacSha256)
         });
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);

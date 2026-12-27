@@ -240,6 +240,11 @@ services:
       timeout: 5s
       retries: 15
 
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+
   video-service:
     build:
       context: .
@@ -247,6 +252,8 @@ services:
     ports:
       - "127.0.0.1:15127:8080"
     depends_on:
+      mailpit:
+        condition: service_started
       postgres:
         condition: service_healthy
       kafka-init:
@@ -258,6 +265,10 @@ services:
       OTEL_SERVICE_NAME: video-service
       ASPNETCORE_ENVIRONMENT: ${FIAP_VIDEO_SERVICE_ENVIRONMENT:-Development}
       Kafka__BootstrapServers: kafka:9092
+      Email__Provider: Mailpit
+      Email__From: notificacoes@fiap-x.test
+      Email__SmtpHost: mailpit
+      Email__SmtpPort: "1025"
       ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
       Database__MigrateOnStartup: "true"
       Storage__ServiceUrl: http://minio:9000

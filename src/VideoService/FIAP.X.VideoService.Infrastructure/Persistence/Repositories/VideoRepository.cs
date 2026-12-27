@@ -53,6 +53,9 @@ public sealed class VideoRepository(VideoDbContext db, ILogger<VideoRepository> 
         if (video.ApplyProcessingUpdate(update))
         {
             db.Entry(entity).CurrentValues.SetValues(VideoMapper.ToEntity(video));
+            if (video.FailureEmailRecipient is not null)
+                entity.NextEmailAttemptAt = DateTimeOffset.UtcNow;
+
             await db.SaveChangesAsync(cancellationToken);
         }
 

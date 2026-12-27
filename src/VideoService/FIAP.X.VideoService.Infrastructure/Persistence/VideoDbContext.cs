@@ -1,4 +1,5 @@
 using FIAP.X.VideoService.Application;
+using FIAP.X.VideoService.Domain.Entities;
 using FIAP.X.VideoService.Infrastructure.Persistence.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,8 @@ public sealed class VideoDbContext(DbContextOptions<VideoDbContext> options) : D
         videos.HasKey(video => video.Id);
         videos.Property(video => video.Id).ValueGeneratedNever();
         videos.Property(video => video.OwnerId).HasMaxLength(VideoUploadLimits.MaxOwnerIdLength);
+        videos.Property(video => video.NotificationEmail).HasMaxLength(Video.MaxEmailLength);
+        videos.HasIndex(video => video.NextEmailAttemptAt).HasFilter("\"NextEmailAttemptAt\" IS NOT NULL");
         videos.Property(video => video.OriginalName).HasMaxLength(VideoUploadLimits.MaxFileNameLength);
         videos.Property(video => video.ObjectKey).HasMaxLength(512);
         videos.Property(video => video.SizeBytes);

@@ -13,6 +13,7 @@ public static class VideoMapper
         {
             Id = video.Id,
             OwnerId = video.OwnerId,
+            NotificationEmail = video.NotificationEmail,
             OriginalName = video.OriginalName,
             ObjectKey = video.ObjectKey,
             SizeBytes = video.SizeBytes,
@@ -37,7 +38,7 @@ public static class VideoMapper
             StartedAt = entity.ProcessingStartedAt,
             FinishedAt = entity.ProcessingFinishedAt
         };
-        var video = Video.Rehydrate(entity.Id, entity.OwnerId, entity.OriginalName, entity.ObjectKey, entity.SizeBytes, entity.UploadedAt, processing);
+        var video = Video.Rehydrate(entity.Id, entity.OwnerId, entity.OriginalName, entity.ObjectKey, entity.SizeBytes, entity.UploadedAt, processing, entity.NotificationEmail);
         return Result<Video>.Success(video);
     }
 }

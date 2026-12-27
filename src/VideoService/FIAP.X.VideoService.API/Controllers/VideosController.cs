@@ -79,6 +79,7 @@ public sealed class VideosController : AuthController
         var command = new UploadVideoCommand
         {
             OwnerId = UserId,
+            NotificationEmail = User.FindFirst("email")?.Value,
             FileName = form.Video.FileName,
             Length = form.Video.Length,
             Content = stream

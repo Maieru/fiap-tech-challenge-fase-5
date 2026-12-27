@@ -28,7 +28,7 @@ public sealed class VideoMapperTests
     [Fact]
     public void Preserves_the_uploaded_video_when_mapping_to_the_database_and_back()
     {
-        var original = Video.Create(Guid.NewGuid(), "user-42", "sample.mp4", "uploads/object.mp4", 42, DateTimeOffset.UtcNow);
+        var original = Video.Create(Guid.NewGuid(), "user-42", "sample.mp4", "uploads/object.mp4", 42, DateTimeOffset.UtcNow, "owner@example.com");
 
         var entity = VideoMapper.ToEntity(original);
         var result = VideoMapper.ToDomain(entity);
@@ -37,6 +37,7 @@ public sealed class VideoMapperTests
         Assert.True(result.IsSuccess);
         Assert.Equal(original.Id, result.Value.Id);
         Assert.Equal(original.OwnerId, result.Value.OwnerId);
+        Assert.Equal("owner@example.com", result.Value.NotificationEmail);
         Assert.Equal(original.OriginalName, result.Value.OriginalName);
         Assert.Equal(original.ObjectKey, result.Value.ObjectKey);
         Assert.Equal(original.SizeBytes, result.Value.SizeBytes);

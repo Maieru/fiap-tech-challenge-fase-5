@@ -14,6 +14,7 @@ Essa combinação permite consultar o histórico enquanto os vídeos são proces
 | Persistência | PostgreSQL com Npgsql | Armazenar contas, metadados, estados e registros de mensageria. |
 | Mensageria | Apache Kafka com `Confluent.Kafka` | Distribuir pedidos entre processadores e comunicar mudanças de estado. |
 | Arquivos | MinIO localmente e Amazon S3 na AWS | Guardar vídeos originais e ZIPs em armazenamento de objetos. |
+| E-mail | Mailpit localmente e Amazon SES na AWS | Avisar o proprietário quando o processamento falha. |
 | Frontend | React e TypeScript | Oferecer login, envio, acompanhamento e download. |
 
 ## Por que essas tecnologias?

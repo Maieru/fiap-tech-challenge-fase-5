@@ -4,6 +4,10 @@ public sealed class VideoEntity
 {
     public Guid Id { get; set; }
     public string OwnerId { get; set; } = string.Empty;
+    public string? NotificationEmail { get; set; }
+    public DateTimeOffset? NextEmailAttemptAt { get; set; }
+    public int EmailAttempts { get; set; }
+    public DateTimeOffset? EmailSentAt { get; set; }
     public string OriginalName { get; set; } = string.Empty;
     public string ObjectKey { get; set; } = string.Empty;
     public long SizeBytes { get; set; }

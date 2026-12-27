@@ -29,6 +29,7 @@ public sealed class UploadVideoUseCaseTests
         Assert.NotNull(repository.Video);
         Assert.Equal(result.Value.VideoId, repository.Video.Id);
         Assert.Equal("user-42", repository.Video.OwnerId);
+        Assert.Equal("owner@example.com", repository.Video.NotificationEmail);
         Assert.Equal("sample.MP4", repository.Video.OriginalName);
         Assert.Equal(VideoStatus.Pending, repository.Video.Status);
         Assert.Equal($"uploads/{result.Value.VideoId:D}.mp4", repository.Video.ObjectKey);
@@ -102,6 +103,7 @@ public sealed class UploadVideoUseCaseTests
         return new UploadVideoCommand
         {
             OwnerId = ownerId,
+            NotificationEmail = "owner@example.com",
             FileName = fileName,
             Length = length,
             Content = content

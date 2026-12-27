@@ -31,7 +31,7 @@ public sealed class UploadVideoUseCase(IVideoStorage storage, IVideoRepository v
         if (uploaded.Code != ErrorCode.None)
             return Result<UploadVideoResponse>.Failure(uploaded);
 
-        var video = Video.Create(videoId, command.OwnerId, originalName, objectKey, command.Length, DateTimeOffset.UtcNow);
+        var video = Video.Create(videoId, command.OwnerId, originalName, objectKey, command.Length, DateTimeOffset.UtcNow, command.NotificationEmail);
         if (!await videoRepository.AddAsync(video, cancellationToken))
         {
             // This cleanup must still be attempted if the HTTP request has ended.
