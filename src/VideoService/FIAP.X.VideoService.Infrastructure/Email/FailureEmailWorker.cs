@@ -82,7 +82,7 @@ internal sealed class FailureEmailWorker(IServiceScopeFactory scopes, ILogger<Fa
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested)
         {
-            // SMTP and SES exceptions can contain recipient addresses.
+            // Provider exceptions can contain recipient addresses.
             if (row.EmailAttempts < RetryDelays.Length)
             {
                 row.NextEmailAttemptAt = DateTimeOffset.UtcNow + RetryDelays[row.EmailAttempts];

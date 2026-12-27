@@ -2,7 +2,7 @@
 
 A proposta para a [Fase 5](Enunciado/Proposta%20do%20Tech%20Challenge%20Fase%205.md) divide o backend em três microsserviços. O **Auth Service** identifica o usuário, o **Video Service** gerencia os vídeos e o histórico de cada usuário, e o **Video Processor** transforma vídeos em arquivos ZIP. O frontend fica separado e consome as duas APIs HTTP.
 
-No [código original](codigo-original.md), a requisição de upload permanece aberta enquanto o FFmpeg extrai as imagens e o servidor cria o ZIP. Na arquitetura proposta, o usuário recebe um identificador assim que o envio é aceito e pode acompanhar o processamento pelo histórico. O Video Service e o Video Processor trocam comandos e eventos pelo **Apache Kafka**.
+No [código original](codigo-original.md), a requisição de upload permanece aberta enquanto o FFmpeg extrai as imagens e o servidor cria o ZIP. Na arquitetura proposta, o usuário recebe um identificador assim que o envio é aceito e pode acompanhar o processamento pelo histórico. O Video Service e o Video Processor trocam comandos e eventos pelo protocolo Kafka, usando **Apache Kafka** no Compose e **Azure Event Hubs** na proposta de nuvem.
 
 ## Visão geral
 
@@ -12,9 +12,9 @@ flowchart LR
     Auth --> Users[(Banco de usuários)]
     UI -->|Envio, histórico e download| Video[Video Service]
     Video --> Videos[(Banco de vídeos)]
-    Video -->|Grava o vídeo e lê o ZIP| Storage[(Armazenamento de objetos)]
+    Video -->|Grava o vídeo e lê o ZIP| Storage[(Blob Storage ou Azurite)]
     Video -->|Publica comando| Jobs
-    subgraph Kafka["Apache Kafka"]
+    subgraph Kafka["Kafka ou Event Hubs"]
         Jobs["video.commands"]
         Events["video.events"]
     end
@@ -22,7 +22,7 @@ flowchart LR
     Worker -->|Lê o vídeo e grava o ZIP| Storage
     Worker -->|Publica eventos| Events
     Events -->|Consumo de eventos| Video
-    Video -->|Avisa sobre falha definitiva| Mail[Provedor de e-mail]
+    Video -->|Avisa sobre falha definitiva| Mail[Azure Communication Services ou Mailpit]
 ```
 
 O tópico `video.commands` recebe pedidos de processamento e o tópico `video.events` registra as mudanças de estado. Os vídeos e ZIPs ficam no armazenamento de objetos. Pelo Kafka circulam apenas identificadores, referências aos arquivos e dados do processamento.
@@ -106,6 +106,6 @@ A resposta `202 Accepted` indica que o original foi armazenado e o pedido foi re
 
 ## Decisões para a primeira versão
 
-- **Persistência.** Auth Service e Video Service podem usar bancos separados na mesma instância PostgreSQL, cada um com suas credenciais e migrações. O MinIO pode armazenar os vídeos e ZIPs em desenvolvimento.
-- **Notificações.** O Auth Service inclui o e-mail no JWT. O Video Service guarda o endereço no upload e registra o aviso pendente junto com o estado `Failed`. Um worker envia o aviso pelo [Mailpit local ou pelo Amazon SES](video-service.md#avisos-de-falha-por-e-mail). Se o provedor ficar indisponível, o worker repete apenas o envio.
+- **Persistência.** Auth Service e Video Service podem usar bancos separados na mesma instância PostgreSQL, cada um com suas credenciais e migrações. O Azurite emula o Blob Storage para vídeos e ZIPs em desenvolvimento.
+- **Notificações.** O Auth Service inclui o e-mail no JWT. O Video Service guarda o endereço no upload e registra o aviso pendente junto com o estado `Failed`. Um worker envia o aviso pelo [Mailpit local ou pelo Azure Communication Services](video-service.md#avisos-de-falha-por-e-mail). Se o provedor ficar indisponível, o worker repete apenas o envio.
 - **Implantação.** O Docker Compose pode iniciar as APIs, o frontend, o Kafka e os demais componentes locais. Para demonstrar o paralelismo, a equipe pode criar `video.commands` com duas partições, iniciar duas instâncias do Video Processor e enviar vídeos cujas chaves sejam distribuídas entre as duas partições.

@@ -1,5 +1,5 @@
-using Amazon.SimpleEmailV2;
-using Amazon.SimpleEmailV2.Model;
+using Azure;
+using Azure.Communication.Email;
 using FIAP.X.VideoService.Application;
 using FIAP.X.VideoService.Application.UseCases.Videos.SendFailureEmail;
 using FIAP.X.VideoService.Domain.Entities;
@@ -16,17 +16,20 @@ namespace FIAP.X.VideoService.Tests.API.Email;
 public sealed class EmailConfigurationTests
 {
     [Fact]
-    public async Task Ses_configuration_sends_through_the_sdk_with_the_configured_sender()
+    public async Task Azure_configuration_sends_through_the_sdk_with_the_configured_sender()
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddApplication();
-        services.AddInfrastructure(Configuration("SES", "sender@example.com"));
-        var ses = new Mock<IAmazonSimpleEmailServiceV2>(MockBehavior.Strict);
-        ses.Setup(s => s.SendEmailAsync(It.Is<SendEmailRequest>(r =>
-                r.FromEmailAddress == "sender@example.com" && r.Destination.ToAddresses.Single() == "owner@example.com"),
-            CancellationToken.None)).ReturnsAsync(new SendEmailResponse { MessageId = "accepted" });
-        services.AddSingleton(ses.Object);
+        services.AddInfrastructure(Configuration("Azure", "sender@example.com"));
+        var operation = new Mock<EmailSendOperation>();
+        operation.SetupGet(o => o.HasValue).Returns(true);
+        operation.SetupGet(o => o.Value).Returns(EmailModelFactory.EmailSendResult("accepted", EmailSendStatus.Succeeded));
+        var email = new Mock<EmailClient>(MockBehavior.Strict);
+        email.Setup(s => s.SendAsync(WaitUntil.Completed, It.Is<EmailMessage>(r =>
+                r.SenderAddress == "sender@example.com" && r.Recipients.To.Single().Address == "owner@example.com"),
+            CancellationToken.None)).ReturnsAsync(operation.Object);
+        services.AddSingleton(email.Object);
         await using var provider = services.BuildServiceProvider();
         Assert.Single(provider.GetServices<IHostedService>());
         await using var scope = provider.CreateAsyncScope();
@@ -37,12 +40,24 @@ public sealed class EmailConfigurationTests
         var result = await useCase.ExecuteAsync(new(video));
 
         Assert.True(result.IsSuccess);
-        ses.VerifyAll();
+        email.VerifyAll();
     }
 
     [Theory]
-    [InlineData("SES", null)]
-    [InlineData("SES", "invalid")]
+    [InlineData(null)]
+    [InlineData("http://fiap-test.communication.azure.com")]
+    [InlineData("https://fiap-test.communication.azure.com/path")]
+    public void Requires_the_communication_services_https_endpoint(string? endpoint)
+    {
+        var services = new ServiceCollection();
+        var config = Configuration("Azure", "sender@example.com");
+        config["Email:Endpoint"] = endpoint;
+        Assert.Throws<InvalidOperationException>(() => services.AddInfrastructure(config));
+    }
+
+    [Theory]
+    [InlineData("Azure", null)]
+    [InlineData("Azure", "invalid")]
     [InlineData("Unknown", "sender@example.com")]
     public void Rejects_incomplete_or_unsupported_configuration(string provider, string? sender)
     {
@@ -56,7 +71,7 @@ public sealed class EmailConfigurationTests
         {
             ["Email:Provider"] = provider,
             ["Email:From"] = sender,
-            ["Email:Region"] = "us-east-1"
+            ["Email:Endpoint"] = "https://fiap-test.communication.azure.com"
         }).Build();
     }
 }

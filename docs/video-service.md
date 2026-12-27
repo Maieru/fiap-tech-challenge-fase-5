@@ -2,11 +2,11 @@
 
 `POST /videos` recebe um arquivo no campo `video` de um formulário `multipart/form-data`. A API lê o proprietário da claim `sub` do JWT validado. Se o envio for aceito, responde `202 Accepted` com `videoId` e `status: Pending`.
 
-O `UploadVideoUseCase` salva o original no MinIO com uma chave única e chama o `IVideoRepository` do domínio. Na infraestrutura, o `VideoMapper` converte entre `Video` e `VideoEntity`. O `VideoRepository` grava a `VideoEntity` em `videos` e o comando `ProcessVideo`, representado por `OutboxMessageEntity`, em `outbox_messages`, na mesma transação. A mensagem fica pendente para publicação. [Transações no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
+O `UploadVideoUseCase` salva o original no Blob Storage com uma chave única e chama o `IVideoRepository` do domínio. Na infraestrutura, o `VideoMapper` converte entre `Video` e `VideoEntity`. O `VideoRepository` grava a `VideoEntity` em `videos` e o comando `ProcessVideo`, representado por `OutboxMessageEntity`, em `outbox_messages`, na mesma transação. A mensagem fica pendente para publicação. [Transações no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/transactions)
 
 Se o PostgreSQL rejeitar a transação, o serviço tenta remover o original. Se houver uma perda de conexão e o resultado da transação ficar incerto, o objeto é preservado para evitar que um registro já confirmado aponte para um arquivo removido.
 
-`GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no MinIO. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
+`GET /videos/{videoId}` retorna o arquivo original como anexo com o nome registrado no upload, inclusive quando o vídeo está em `Pending`. O `GetVideoUseCase` busca o registro pelo ID e pela claim `sub` do JWT antes de abrir o arquivo no Blob Storage. A API responde `404 Not Found` se o vídeo não estiver disponível para o usuário autenticado.
 
 ## Consultar os detalhes de um vídeo
 
@@ -36,7 +36,7 @@ Exemplo de resposta para um vídeo concluído
 
 A duração considera o intervalo entre os eventos de início e de conclusão ou falha, sem o tempo de fila. Se faltar um dos horários ou o fim for anterior ao início, a duração será `null`. Isso inclui vídeos processados antes da migração `VideoProcessingTimes`.
 
-O campo `failureReason` informa o motivo em caso de falha. Para vídeos concluídos, `frameCount` informa a quantidade de imagens e `zipAvailable` indica se há uma chave de ZIP registrada. A consulta usa apenas o PostgreSQL. A existência do arquivo no S3 é verificada no download.
+O campo `failureReason` informa o motivo em caso de falha. Para vídeos concluídos, `frameCount` informa a quantidade de imagens e `zipAvailable` indica se há uma chave de ZIP registrada. A consulta usa apenas o PostgreSQL. A existência do arquivo no Blob Storage é verificada no download.
 
 ## Baixar o ZIP processado
 
@@ -62,9 +62,9 @@ A API responde `204 No Content` quando remove os arquivos e o registro. Sem aute
 
 O serviço apaga o original e todos os objetos do prefixo `outputs/{videoId}/`, incluindo ZIPs de reprocessamentos. O PostgreSQL exclui as mensagens de Outbox relacionadas por cascata. Se um processamento em andamento enviar um ZIP depois da limpeza, o worker verifica a ausência do original e remove o novo ZIP.
 
-O S3 e o PostgreSQL não compartilham uma transação. Se a limpeza falhar, o registro continua disponível para repetir a exclusão, mesmo que parte dos arquivos já tenha sido apagada. Em um bucket com versionamento, a operação remove a versão corrente da visualização normal. Versões anteriores seguem a política de retenção do bucket.
+O Blob Storage e o PostgreSQL não compartilham uma transação. Se a limpeza falhar, o registro continua disponível para repetir a exclusão. A API ignora um blob que já foi removido e trata um contêiner ausente como erro de infraestrutura. Ela exclui também os snapshots. A retenção de versões e a exclusão reversível dependem da política da conta de armazenamento.
 
-No S3, o Video Service precisa de `s3:ListBucket` no prefixo de saída e de `s3:DeleteObject` para originais e saídas. O worker também precisa poder consultar o original, distinguir uma chave ausente e apagar o ZIP que gerou.
+O Video Service precisa ler, gravar, listar e excluir blobs. O processador também lê o original e pode remover o ZIP que gerou. Veja as [permissões no Azure](azure.md#blob-storage).
 
 ## Processamento assíncrono
 
@@ -96,19 +96,11 @@ Eventos Kafka repetidos não agendam novos avisos. Se o provedor aceitar a mensa
 2. Crie um arquivo inválido com `Set-Content -Path "$env:TEMP/falha.mp4" -Value "teste"` no PowerShell. Faça login no [FIAP X](http://127.0.0.1:5173) e envie o arquivo. A extensão permite o upload e o conteúdo provoca falha na extração.
 3. Aguarde **Falhou** no Histórico. Abra o [Mailpit](http://127.0.0.1:8025) e confira o destinatário e o identificador do vídeo. O Mailpit captura as mensagens de todas as contas locais sem encaminhá-las para fora do Compose. O SMTP fica na rede interna em `mailpit:1025`.
 
-### Configurar o Amazon SES na AWS
+### Configurar o Azure Communication Services Email
 
-Configure estas variáveis no **Video Service** do ambiente AWS. Substitua o remetente pelo endereço verificado na região escolhida.
+O Video Service usa `Email__Provider=Azure`, `Email__Endpoint` e `Email__From`. O remetente deve pertencer ao domínio conectado ao recurso de comunicação. O [guia do Azure](azure.md#notificações) descreve a autenticação e a configuração. O worker registra o aceite quando a operação de envio retorna `Succeeded`. A entrega na caixa do destinatário pode ocorrer depois.
 
-```dotenv
-Email__Provider=SES
-Email__From=remetente@example.com
-Email__Region=us-east-1
-```
-
-1. [Verifique o remetente no SES](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html). Pode ser um endereço individual. No [sandbox do SES](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html), verifique também as contas destinatárias da demonstração na mesma região.
-2. Conceda à role do Video Service a [permissão IAM](https://docs.aws.amazon.com/ses/latest/dg/control-user-access.html) `ses:SendEmail` limitada à identidade remetente, por exemplo `arn:aws:ses:us-east-1:123456789012:identity/remetente@example.com`. O SDK usa as credenciais do ambiente. As credenciais do MinIO no Compose são exclusivas do ambiente local.
-3. Aplique a migração antes de iniciar a nova versão ou habilite `Database__MigrateOnStartup=true`. Sem `Email__Provider` e `Email__From`, o worker fica desligado e os avisos pendentes aguardam a configuração.
+Sem `Email__Provider` e `Email__From`, o worker fica desligado e os avisos pendentes aguardam a configuração. No Compose, `Email__Provider=Mailpit` mantém as mensagens na rede local.
 
 O cadastro atual valida o formato do e-mail. Antes de abrir o serviço ao público, confirme a titularidade do endereço no cadastro para evitar envios a terceiros.
 
@@ -141,14 +133,14 @@ curl.exe -i -H "Authorization: Bearer $token" -F "video=@./video.mp4" http://127
 curl.exe -H "Authorization: Bearer $token" http://127.0.0.1:15127/videos
 ```
 
-O Compose define `Kafka__BootstrapServers=kafka:9092`. Para depurar o Video Service com `dotnet run`, inicie as dependências com `docker compose -f src/docker-compose.yml up -d postgres video-processor` e defina `$env:Kafka__BootstrapServers = 'localhost:19092'` no terminal da API. Sem essa variável, a API permite testar o upload isoladamente e mantém os comandos pendentes até que os workers sejam habilitados.
+O Compose define `Kafka__BootstrapServers=kafka:9092`. Para depurar o Video Service com `dotnet run`, inicie as dependências com `docker compose -f src/docker-compose.yml up -d postgres video-processor` e defina `$env:Kafka__BootstrapServers = 'localhost:19092'` no terminal da API. Sem essa variável e sem `Kafka__EventHubsConnectionString`, a API permite testar o upload isoladamente e mantém os comandos pendentes até que os workers sejam habilitados.
 
 ### Executar apenas a API de vídeos com um token de desenvolvimento
 
-Na raiz do repositório, inicie o PostgreSQL e o MinIO no Compose. Gere um JWT de desenvolvimento em um terminal que você vai usar para enviar o vídeo. O comando salva a configuração de autenticação no projeto local e a chave no armazenamento de segredos do .NET. [Tokens locais com dotnet user-jwts](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn?view=aspnetcore-10.0)
+Na raiz do repositório, inicie o PostgreSQL e o Azurite no Compose. Gere um JWT de desenvolvimento em um terminal que você vai usar para enviar o vídeo. O comando salva a configuração de autenticação no projeto local e a chave no armazenamento de segredos do .NET. [Tokens locais com dotnet user-jwts](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwt-authn?view=aspnetcore-10.0)
 
 ```powershell
-docker compose -f src/docker-compose.yml up -d postgres minio-init
+docker compose -f src/docker-compose.yml up -d postgres azurite
 $project = 'src/VideoService/FIAP.X.VideoService.API/FIAP.X.VideoService.API.csproj'
 $token = dotnet user-jwts create --project $project --name video-dev --audience http://localhost:5127 --output token
 ```
@@ -158,9 +150,8 @@ Em outro terminal, configure e inicie a API. A opção de migração automática
 ```powershell
 $env:ConnectionStrings__Videos = 'Host=localhost;Port=15432;Database=fiap_videos;Username=fiap-local;Password=fiap-local-development'
 $env:Database__MigrateOnStartup = 'true'
-$env:Storage__ServiceUrl = 'http://127.0.0.1:19000'
-$env:AWS_ACCESS_KEY_ID = 'fiap-local'
-$env:AWS_SECRET_ACCESS_KEY = 'fiap-local-development'
+$env:Storage__ConnectionString = 'UseDevelopmentStorage=true'
+$env:Storage__Container = 'fiap-videos'
 dotnet run --project src/VideoService/FIAP.X.VideoService.API
 ```
 

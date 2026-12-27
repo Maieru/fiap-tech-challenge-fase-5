@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../Shared/Azure/VideoCloudClients.cs" Link="Azure/VideoCloudClients.cs" />
     <InternalsVisibleTo Include="FIAP.X.VideoProcessor.Tests.Worker" />
   </ItemGroup>
 

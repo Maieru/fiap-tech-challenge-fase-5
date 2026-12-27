@@ -19,8 +19,8 @@ public sealed class KafkaVideoTransport : IKafkaVideoTransport, IDisposable
     private readonly IConsumer<string, string> _consumer;
     private readonly IProducer<string, string> _producer;
 
-    public KafkaVideoTransport(string bootstrapServers, string groupId, int maxPollIntervalMs)
-        : this(CreateConsumer(bootstrapServers, groupId, maxPollIntervalMs), CreateProducer(bootstrapServers))
+    public KafkaVideoTransport(ConsumerConfig consumer, ProducerConfig producer)
+        : this(new ConsumerBuilder<string, string>(consumer).Build(), new ProducerBuilder<string, string>(producer).Build())
     {
     }
 
@@ -28,31 +28,6 @@ public sealed class KafkaVideoTransport : IKafkaVideoTransport, IDisposable
     {
         _consumer = consumer;
         _producer = producer;
-    }
-
-    private static IConsumer<string, string> CreateConsumer(string bootstrapServers, string groupId, int maxPollIntervalMs)
-    {
-        return new ConsumerBuilder<string, string>(new ConsumerConfig
-        {
-            BootstrapServers = bootstrapServers,
-            GroupId = groupId,
-            AutoOffsetReset = AutoOffsetReset.Earliest,
-            EnableAutoCommit = false,
-            EnableAutoOffsetStore = false,
-            AllowAutoCreateTopics = false,
-            MaxPollIntervalMs = maxPollIntervalMs
-        }).Build();
-    }
-
-    private static IProducer<string, string> CreateProducer(string bootstrapServers)
-    {
-        return new ProducerBuilder<string, string>(new ProducerConfig
-        {
-            BootstrapServers = bootstrapServers,
-            EnableIdempotence = true,
-            Acks = Acks.All,
-            MessageTimeoutMs = 15_000
-        }).Build();
     }
 
     public void Subscribe() => _consumer.Subscribe(VideoTopics.Commands);

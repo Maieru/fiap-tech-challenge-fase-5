@@ -132,40 +132,18 @@ services:
             --create --if-not-exists --topic "$$topic" --partitions 2 --replication-factor 1
         done
 
-  minio:
-    image: ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data --console-address ":9001"
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+    command: azurite-blob --blobHost 0.0.0.0 --location /data --disableProductStyleUrl --silent
     ports:
-      - "127.0.0.1:19000:9000"
-      - "127.0.0.1:19001:9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-fiap-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
+      - "127.0.0.1:10000:10000"
     volumes:
-      - minio-data:/data
-
-  minio-init:
-    image: ghcr.io/coollabsio/minio:RELEASE.2025-04-22T22-12-26Z
-    depends_on:
-      minio:
-        condition: service_started
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-fiap-local}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
-      VIDEO_BUCKET: ${FIAP_VIDEO_BUCKET:-fiap-videos}
-    entrypoint: ["/bin/sh", "-ec"]
-    command:
-      - |
-        attempts=0
-        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
-              mc mb --ignore-existing "local/$$VIDEO_BUCKET"; do
-          attempts=$$((attempts + 1))
-          if [ "$$attempts" -ge 30 ]; then
-            echo "Could not prepare MinIO bucket $$VIDEO_BUCKET." >&2
-            exit 1
-          fi
-          sleep 2
-        done
+      - azurite-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(10000,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
 
   video-processor:
     build:
@@ -175,18 +153,14 @@ services:
     depends_on:
       kafka-init:
         condition: service_completed_successfully
-      minio-init:
-        condition: service_completed_successfully
+      azurite:
+        condition: service_healthy
     environment:
       <<: *telemetry
       OTEL_SERVICE_NAME: video-processor
       Kafka__BootstrapServers: kafka:9092
-      Storage__ServiceUrl: http://minio:9000
-      Storage__Bucket: ${FIAP_VIDEO_BUCKET:-fiap-videos}
-      Storage__Region: us-east-1
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-fiap-local}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
-      AWS_EC2_METADATA_DISABLED: "true"
+      Storage__ConnectionString: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+      Storage__Container: ${FIAP_VIDEO_CONTAINER:-fiap-videos}
     restart: on-failure
 
   auth-postgres:
@@ -258,8 +232,8 @@ services:
         condition: service_healthy
       kafka-init:
         condition: service_completed_successfully
-      minio-init:
-        condition: service_completed_successfully
+      azurite:
+        condition: service_healthy
     environment:
       <<: *telemetry
       OTEL_SERVICE_NAME: video-service
@@ -271,12 +245,8 @@ services:
       Email__SmtpPort: "1025"
       ConnectionStrings__Videos: Host=postgres;Database=fiap_videos;Username=${FIAP_POSTGRES_USER:-fiap-local};Password=${FIAP_POSTGRES_PASSWORD:-fiap-local-development}
       Database__MigrateOnStartup: "true"
-      Storage__ServiceUrl: http://minio:9000
-      Storage__Bucket: ${FIAP_VIDEO_BUCKET:-fiap-videos}
-      Storage__Region: us-east-1
-      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-fiap-local}
-      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-fiap-local-development}
-      AWS_EC2_METADATA_DISABLED: "true"
+      Storage__ConnectionString: "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite"
+      Storage__Container: ${FIAP_VIDEO_CONTAINER:-fiap-videos}
       Authentication__Schemes__Bearer__ValidIssuer: fiap-auth
       Authentication__Schemes__Bearer__ValidAudiences__0: fiap-video
       Authentication__Schemes__Bearer__SigningKeys__0__Issuer: fiap-auth
@@ -290,6 +260,6 @@ volumes:
   grafana-data:
   kafka-data:
   kafka-logs:
-  minio-data:
+  azurite-data:
   auth-postgres-data:
   postgres-data:

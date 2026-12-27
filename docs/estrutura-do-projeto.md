@@ -8,6 +8,7 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 .
 ├── README.md
 ├── docs/
+│   ├── azure.md
 │   ├── Enunciado/
 │   ├── codigo-original.md
 │   ├── como-criar-um-caso-de-uso.md
@@ -71,4 +72,6 @@ Disponibilize o executável no `PATH` ou defina `FFMPEG_PATH` com o caminho comp
 dotnet run --project src/VideoProcessor/FIAP.X.VideoProcessor.Worker -- "./meu video.mp4" "./artefatos/frames.zip"
 ```
 
-A execução local recebe um vídeo por vez. O [modo Kafka do Video Processor](video-processor.md) usa os contratos compartilhados e armazenamento S3 ou MinIO.
+A execução local recebe um vídeo por vez. O [modo Kafka do Video Processor](video-processor.md) usa os contratos compartilhados e Azure Blob Storage ou Azurite.
+
+O [VideoCloudClients](../src/Shared/Azure/VideoCloudClients.cs) centraliza o acesso aos blobs e as opções do protocolo Kafka. O projeto Infrastructure do Video Service e o Worker do Video Processor compilam esse arquivo como vínculo. Os projetos de domínio e aplicação continuam independentes dos SDKs de nuvem. Consulte o [plano para o Azure](azure.md).

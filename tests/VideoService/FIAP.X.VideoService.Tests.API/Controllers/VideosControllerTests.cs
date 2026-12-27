@@ -1,5 +1,5 @@
-using Amazon.S3;
-using Amazon.S3.Model;
+using FIAP.X.Shared.Results;
+using FIAP.X.VideoService.Application.Abstractions;
 using FIAP.X.VideoService.API.Controllers;
 using FIAP.X.VideoService.Application.UseCases.Videos.GetVideoDetails;
 using FIAP.X.VideoService.Application.UseCases.Videos.ListVideos;
@@ -28,7 +28,7 @@ namespace FIAP.X.VideoService.Tests.API.Controllers;
 public sealed class VideosControllerTests : IDisposable
 {
     private readonly SymmetricSecurityKey _key = new(RandomNumberGenerator.GetBytes(32));
-    private readonly Mock<IAmazonS3> _storage = new(MockBehavior.Strict);
+    private readonly Mock<IVideoStorage> _storage = new(MockBehavior.Strict);
     private readonly WebApplicationFactory<VideosController> _factory;
 
     public VideosControllerTests()
@@ -38,6 +38,7 @@ public sealed class VideosControllerTests : IDisposable
         {
             builder.UseSetting("Database:MigrateOnStartup", "false");
             builder.UseSetting("Kafka:BootstrapServers", "");
+            builder.UseSetting("Kafka:EventHubsConnectionString", "");
             builder.UseSetting("Email:Provider", "");
             builder.UseSetting("Email:From", "");
             builder.ConfigureServices(services =>
@@ -127,8 +128,8 @@ public sealed class VideosControllerTests : IDisposable
     {
         using var client = _factory.CreateClient();
         Authenticate(client, "owner", "owner@example.com");
-        _storage.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PutObjectResponse());
+        _storage.Setup(s => s.UploadAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Error.None);
         using var form = new MultipartFormDataContent
         {
             { new StringContent("video"), "video", "film.mp4" },
@@ -164,8 +165,8 @@ public sealed class VideosControllerTests : IDisposable
     {
         using var client = _factory.CreateClient();
         Authenticate(client, "owner");
-        _storage.Setup(s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PutObjectResponse());
+        _storage.Setup(s => s.UploadAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Error.None);
         using var form = new MultipartFormDataContent { { new StringContent("video"), "video", "film.mp4" } };
         using var accepted = await client.PostAsync("/videos", form);
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
@@ -217,10 +218,7 @@ public sealed class VideosControllerTests : IDisposable
         _storage.VerifyNoOtherCalls();
 
         Authenticate(client, "owner");
-        _storage.Setup(s => s.DeleteObjectAsync(It.Is<DeleteObjectRequest>(r => r.Key == key), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new DeleteObjectResponse());
-        _storage.Setup(s => s.ListObjectsV2Async(It.Is<ListObjectsV2Request>(r => r.Prefix == $"outputs/{id}/"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ListObjectsV2Response());
+        _storage.Setup(s => s.DeleteVideoAsync(id, key, It.IsAny<CancellationToken>())).ReturnsAsync(Error.None);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync(path)).StatusCode);
         Assert.Empty((await client.GetFromJsonAsync<ListVideosResponse>("/videos"))!.Videos);
@@ -231,8 +229,8 @@ public sealed class VideosControllerTests : IDisposable
 
     private void SetupDownload(string key, string content)
     {
-        _storage.Setup(s => s.GetObjectAsync(It.Is<GetObjectRequest>(r => r.Key == key), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new GetObjectResponse { ResponseStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content)) });
+        _storage.Setup(s => s.OpenReadAsync(key, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => Result<Stream>.Success(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(content))));
     }
 
     private void Authenticate(HttpClient client, string subject, string? email = null)

@@ -15,7 +15,7 @@ Escreva um cenário de sucesso e os casos de falha antes de criar os arquivos. P
 
 - **Identidade.** O cliente informa o ID do vídeo pela rota. A API extrai o ID do proprietário da claim `sub` do JWT validado.
 - **Acesso.** A busca combina os dois IDs. Um vídeo de outro usuário e um ID desconhecido produzem o mesmo `404`.
-- **Dados.** O PostgreSQL fornece o nome original e a chave do objeto. O MinIO fornece os bytes.
+- **Dados.** O PostgreSQL fornece o nome original e a chave do objeto. O Blob Storage fornece os bytes.
 - **Efeitos.** O download é uma leitura. O upload cria um objeto, uma linha em `videos` e uma em `outbox_messages`.
 
 Essa descrição determina o que implementar. Para um conceito novo, comece pela entidade. Para uma operação sobre um conceito existente, procure primeiro os métodos disponíveis na entidade e no repositório. Cada operação ganha sua própria pasta em `Application/UseCases`.
@@ -48,7 +48,7 @@ Task<bool> AddAsync(Video video, CancellationToken cancellationToken = default);
 
 Defina o significado de cada retorno antes de implementar a infraestrutura. Aqui, `null` significa que a consulta não encontrou um vídeo para aquele proprietário. Em `AddAsync`, `false` confirma que o PostgreSQL rejeitou a gravação. Uma exceção pode indicar que o resultado da transação é incerto. Essa distinção determina se é seguro apagar o arquivo enviado.
 
-Para recursos externos, declare em `Application/Abstractions` a interface consumida pelo caso de uso. O serviço usa `IVideoStorage` para enviar, abrir e excluir objetos. A implementação `S3VideoStorage` conhece o bucket, o cliente S3 e os erros do provedor. Os casos de uso recebem uma chave e um `Stream`. [IVideoStorage.cs](../src/VideoService/FIAP.X.VideoService.Application/Abstractions/IVideoStorage.cs) · [S3VideoStorage.cs](../src/VideoService/FIAP.X.VideoService.Infrastructure/Storage/S3VideoStorage.cs)
+Para recursos externos, declare em `Application/Abstractions` a interface consumida pelo caso de uso. O serviço usa `IVideoStorage` para enviar, abrir e excluir objetos. A implementação `BlobVideoStorage` conhece o contêiner, o cliente de blobs e os erros do provedor. Os casos de uso recebem uma chave e um `Stream`. [IVideoStorage.cs](../src/VideoService/FIAP.X.VideoService.Application/Abstractions/IVideoStorage.cs) · [BlobVideoStorage.cs](../src/VideoService/FIAP.X.VideoService.Infrastructure/Storage/BlobVideoStorage.cs)
 
 ## 4. Crie a representação do banco e o mapper
 
@@ -146,7 +146,7 @@ public sealed class GetVideoResponse
 }
 ```
 
-O upload faz o caminho inverso. A API abre o `IFormFile` e preenche `OwnerId`, `FileName`, `Length` e `Content` no comando. A resposta contém apenas `VideoId` e `Status`. [UploadVideoCommand.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoCommand.cs) · [UploadVideoResponse.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoResponse.cs)
+O upload faz o caminho inverso. A API abre o `IFormFile` e preenche `OwnerId`, `NotificationEmail`, `FileName`, `Length` e `Content` no comando. A resposta contém apenas `VideoId` e `Status`. [UploadVideoCommand.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoCommand.cs) · [UploadVideoResponse.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoResponse.cs)
 
 ### Interface
 
@@ -195,11 +195,11 @@ O arquivo só é aberto depois que o repositório encontra o vídeo do propriet�
 
 ## 7. Trate falhas parciais nas operações de escrita
 
-O MinIO fica fora da transação do PostgreSQL. No upload, valide o proprietário, o nome, a extensão e o tamanho de 1 byte a 100 MiB. Gere o ID e a chave `uploads/{id}.{extensão}`, envie o arquivo e só então crie o `Video` e chame `AddAsync`. [UploadVideoUseCase.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoUseCase.cs) · [VideoUploadLimits.cs](../src/VideoService/FIAP.X.VideoService.Application/VideoUploadLimits.cs)
+O Blob Storage fica fora da transação do PostgreSQL. No upload, valide o proprietário, o nome, a extensão e o tamanho de 1 byte a 100 MiB. Gere o ID e a chave `uploads/{id}.{extensão}`, envie o arquivo e só então crie o `Video` e chame `AddAsync`. [UploadVideoUseCase.cs](../src/VideoService/FIAP.X.VideoService.Application/UseCases/Videos/UploadVideo/UploadVideoUseCase.cs) · [VideoUploadLimits.cs](../src/VideoService/FIAP.X.VideoService.Application/VideoUploadLimits.cs)
 
 | Situação | Como o fluxo responde |
 | --- | --- |
-| O MinIO rejeita o envio | Devolve a falha antes de chamar o repositório. |
+| O Blob Storage rejeita o envio | Devolve a falha antes de chamar o repositório. |
 | O banco confirma a rejeição com `false` | Tenta apagar o objeto com um prazo independente de cinco segundos e retorna erro interno. |
 | A conexão cai e o resultado do commit é incerto | A exceção se propaga. O objeto é preservado porque o commit pode ter ocorrido. |
 | O banco confirma a gravação | Devolve o ID e o estado `Pending`. O processamento ainda precisa acontecer. |
@@ -215,7 +215,7 @@ services.AddScoped<IGetVideoUseCase, GetVideoUseCase>();
 services.AddScoped<IUploadVideoUseCase, UploadVideoUseCase>();
 ```
 
-Em `AddInfrastructure(configuration)`, registre cada implementação externa nova. O contexto, o repositório e o armazenamento têm escopo de requisição. O cliente `IAmazonS3` é singleton. As duas operações reutilizam o mesmo registro de `IVideoRepository`. [InfrastructureDependencyInjection da oficina](https://github.com/Maieru/fiap-tech-challenge/blob/main/src/FIAP.TechChallenge.OS.Infrastructure/InfrastructureDependencyInjection.cs) · [InfrastructureDependencyInjection do Video Service](../src/VideoService/FIAP.X.VideoService.Infrastructure/InfrastructureDependencyInjection.cs)
+Em `AddInfrastructure(configuration)`, registre cada implementação externa nova. O contexto, o repositório e o armazenamento têm escopo de requisição. O cliente `BlobContainerClient` é singleton. As duas operações reutilizam o mesmo registro de `IVideoRepository`. [InfrastructureDependencyInjection da oficina](https://github.com/Maieru/fiap-tech-challenge/blob/main/src/FIAP.TechChallenge.OS.Infrastructure/InfrastructureDependencyInjection.cs) · [InfrastructureDependencyInjection do Video Service](../src/VideoService/FIAP.X.VideoService.Infrastructure/InfrastructureDependencyInjection.cs)
 
 O ponto de entrada já chama as duas extensões. [Program.cs](../src/VideoService/FIAP.X.VideoService.API/Program.cs)
 

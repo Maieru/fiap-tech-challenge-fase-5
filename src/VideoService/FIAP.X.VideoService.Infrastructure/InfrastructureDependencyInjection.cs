@@ -1,8 +1,7 @@
-using Amazon;
-using Amazon.Runtime;
-using Amazon.S3;
-using Amazon.SimpleEmailV2;
+using Azure.Communication.Email;
+using Azure.Identity;
 using Confluent.Kafka;
+using FIAP.X.Shared.Azure;
 using FIAP.X.VideoService.Application.Abstractions;
 using FIAP.X.VideoService.Domain.Entities;
 using FIAP.X.VideoService.Domain.Interfaces;
@@ -14,7 +13,6 @@ using FIAP.X.VideoService.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace FIAP.X.VideoService.Infrastructure;
 
@@ -28,48 +26,19 @@ public static class InfrastructureDependencyInjection
         services.AddScoped<IVideoRepository, VideoRepository>();
         AddEmail(services, configuration);
 
-        var bootstrapServers = configuration["Kafka:BootstrapServers"];
-        if (!string.IsNullOrWhiteSpace(bootstrapServers))
+        var kafka = VideoCloudClients.Kafka(configuration);
+        if (kafka is not null)
         {
-            services.AddSingleton<IProducer<string, string>>(_ => new ProducerBuilder<string, string>(new ProducerConfig
-            {
-                BootstrapServers = bootstrapServers,
-                EnableIdempotence = true,
-                Acks = Acks.All,
-                MessageTimeoutMs = 15_000
-            }).Build());
-            services.AddScoped<IConsumer<string, string>>(_ => new ConsumerBuilder<string, string>(new ConsumerConfig
-            {
-                BootstrapServers = bootstrapServers,
-                GroupId = configuration["Kafka:GroupId"] ?? "video-service",
-                AutoOffsetReset = AutoOffsetReset.Earliest,
-                EnableAutoCommit = false,
-                EnableAutoOffsetStore = false,
-                AllowAutoCreateTopics = false
-            }).Build());
+            services.AddSingleton<IProducer<string, string>>(_ =>
+                new ProducerBuilder<string, string>(VideoCloudClients.Producer(kafka)).Build());
+            services.AddScoped<IConsumer<string, string>>(_ =>
+                new ConsumerBuilder<string, string>(VideoCloudClients.Consumer(kafka, configuration["Kafka:GroupId"] ?? "video-service")).Build());
             services.AddHostedService<OutboxPublisherWorker>();
             services.AddHostedService<VideoEventsConsumerWorker>();
         }
 
-        services.AddSingleton<IAmazonS3>(_ =>
-        {
-            var endpoint = configuration["Storage:ServiceUrl"];
-            var region = configuration["Storage:Region"] ?? "us-east-1";
-            var options = string.IsNullOrWhiteSpace(endpoint)
-                ? new AmazonS3Config { RegionEndpoint = RegionEndpoint.GetBySystemName(region) }
-                : new AmazonS3Config
-                {
-                    ServiceURL = endpoint,
-                    ForcePathStyle = true,
-                    AuthenticationRegion = region,
-                    RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
-                    ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
-                };
-            return new AmazonS3Client(options);
-        });
-        services.AddScoped<IVideoStorage>(provider =>
-            new S3VideoStorage(provider.GetRequiredService<IAmazonS3>(), configuration["Storage:Bucket"] ?? "fiap-videos",
-                provider.GetRequiredService<ILogger<S3VideoStorage>>()));
+        services.AddSingleton(_ => VideoCloudClients.CreateContainerClient(configuration));
+        services.AddScoped<IVideoStorage, BlobVideoStorage>();
 
         return services;
     }
@@ -95,15 +64,15 @@ public static class InfrastructureDependencyInjection
                 throw new InvalidOperationException("Set Email__SmtpPort to a valid port number.");
             services.AddSingleton<IEmailService>(new MailpitEmailService(from, host, port));
         }
-        else if (string.Equals(provider, "SES", StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(provider, "Azure", StringComparison.OrdinalIgnoreCase))
         {
-            var region = configuration["Email:Region"] ?? configuration["AWS_REGION"] ?? configuration["Storage:Region"] ?? "us-east-1";
-            services.AddSingleton<IAmazonSimpleEmailServiceV2>(_ => new AmazonSimpleEmailServiceV2Client(RegionEndpoint.GetBySystemName(region)));
-            services.AddSingleton<IEmailService>(sp => new SesEmailService(sp.GetRequiredService<IAmazonSimpleEmailServiceV2>(), from));
+            var endpoint = VideoCloudClients.RequireHttpsEndpoint(configuration["Email:Endpoint"], "Email__Endpoint");
+            services.AddSingleton(_ => new EmailClient(endpoint, new DefaultAzureCredential()));
+            services.AddSingleton<IEmailService>(sp => new AzureEmailService(sp.GetRequiredService<EmailClient>(), from));
         }
         else
         {
-            throw new InvalidOperationException("Set Email__Provider to Mailpit or SES.");
+            throw new InvalidOperationException("Set Email__Provider to Mailpit or Azure.");
         }
 
         services.AddHostedService<FailureEmailWorker>();

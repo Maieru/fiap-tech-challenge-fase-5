@@ -12,10 +12,10 @@
         "auth-service": "StartDebugging",
         "kafka": "StartWithoutDebugging",
         "kafka-init": "StartWithoutDebugging",
-        "minio": "StartWithoutDebugging",
-        "minio-init": "StartWithoutDebugging",
+        "azurite": "StartWithoutDebugging",
         "video-processor": "StartDebugging",
         "postgres": "StartWithoutDebugging",
+        "mailpit": "StartWithoutDebugging",
         "video-service": "StartDebugging"
       }
     }

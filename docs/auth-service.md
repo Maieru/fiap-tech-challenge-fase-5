@@ -46,7 +46,7 @@ $env:Jwt__SigningKey = [Convert]::ToBase64String([System.Security.Cryptography.R
 dotnet run --project src/AuthService/FIAP.X.AuthService.API --launch-profile http
 ```
 
-Para usar o Video Service fora do Compose, configure as variáveis abaixo no mesmo terminal antes de iniciar a API de vídeos. Se usar outro terminal, transfira a mesma chave por um meio seguro. Siga o [guia do Video Service](video-service.md) para configurar o banco e o MinIO.
+Para usar o Video Service fora do Compose, configure as variáveis abaixo no mesmo terminal antes de iniciar a API de vídeos. Se usar outro terminal, transfira a mesma chave por um meio seguro. Siga o [guia do Video Service](video-service.md) para configurar o banco e o Azurite.
 
 ```powershell
 $env:Authentication__Schemes__Bearer__ValidIssuer = 'fiap-auth'

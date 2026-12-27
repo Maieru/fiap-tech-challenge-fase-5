@@ -1,8 +1,8 @@
 # FIAP X — Tecnologias propostas
 
-Para a [Fase 5](Enunciado/Proposta%20do%20Tech%20Challenge%20Fase%205.md), a recomendação é usar **PostgreSQL** para os dados relacionais, **Apache Kafka** para a comunicação assíncrona, **ASP.NET Core** para as APIs e **AWS** para a infraestrutura em nuvem. O processamento fica em um **.NET Worker Service** que executa o FFmpeg.
+Para a [Fase 5](Enunciado/Proposta%20do%20Tech%20Challenge%20Fase%205.md), a recomendação é usar **PostgreSQL** para os dados relacionais, **Apache Kafka** para a comunicação assíncrona, **ASP.NET Core** para as APIs e **Azure** para a infraestrutura em nuvem. O processamento fica em um **.NET Worker Service** que executa o FFmpeg.
 
-Essa combinação permite consultar o histórico enquanto os vídeos são processados e aumentar o número de processadores sem replicar as APIs na mesma proporção. A [separação dos microsserviços](separacao-dos-microsservicos.md) detalha os contratos e as responsabilidades. Este documento explica as escolhas técnicas e propõe como executar o sistema localmente e na AWS.
+Essa combinação permite consultar o histórico enquanto os vídeos são processados e aumentar o número de processadores sem replicar as APIs na mesma proporção. A [separação dos microsserviços](separacao-dos-microsservicos.md) detalha os contratos e as responsabilidades. Este documento explica as escolhas técnicas e propõe como executar o sistema localmente e no Azure.
 
 ## Tecnologias por componente
 
@@ -12,9 +12,9 @@ Essa combinação permite consultar o histórico enquanto os vídeos são proces
 | Video Service | C#, ASP.NET Core Web API e EF Core | Receber vídeos, manter o histórico, autorizar downloads e coordenar notificações. |
 | Video Processor | C#, .NET Worker Service, FFmpeg e `System.IO.Compression` | Consumir pedidos, extrair imagens, criar o ZIP e publicar o resultado. |
 | Persistência | PostgreSQL com Npgsql | Armazenar contas, metadados, estados e registros de mensageria. |
-| Mensageria | Apache Kafka com `Confluent.Kafka` | Distribuir pedidos entre processadores e comunicar mudanças de estado. |
-| Arquivos | MinIO localmente e Amazon S3 na AWS | Guardar vídeos originais e ZIPs em armazenamento de objetos. |
-| E-mail | Mailpit localmente e Amazon SES na AWS | Avisar o proprietário quando o processamento falha. |
+| Mensageria | Apache Kafka ou Azure Event Hubs com `Confluent.Kafka` | Distribuir pedidos entre processadores e comunicar mudanças de estado. |
+| Arquivos | Azurite localmente e Blob Storage no Azure | Guardar vídeos originais e ZIPs em armazenamento de objetos. |
+| E-mail | Mailpit localmente e Azure Communication Services Email no Azure | Avisar o proprietário quando o processamento falha. |
 | Frontend | React e TypeScript | Oferecer login, envio, acompanhamento e download. |
 
 ## Por que essas tecnologias?
@@ -34,7 +34,7 @@ Na primeira versão, uma instância PostgreSQL pode hospedar dois bancos, cada u
 | Banco proposto | Serviço responsável | Dados |
 | --- | --- | --- |
 | `auth_db` | Auth Service | Contas, e-mails, hashes de senha e demais dados de identidade. |
-| `video_db` | Video Service | Proprietário, chaves dos arquivos, estado, datas, mensagens pendentes e eventos já consumidos. |
+| `fiap_videos` | Video Service | Proprietário, chaves dos arquivos, estado, datas, mensagens pendentes e eventos já consumidos. |
 
 O Video Service consegue gravar o vídeo como `Pending` e o pedido de processamento na mesma transação do PostgreSQL. Essa técnica, chamada *Transactional Outbox*, permite retomar a publicação após uma indisponibilidade do Kafka. O Video Processor recebe pelo comando os dados de que precisa e dispensa acesso aos dois bancos.
 
@@ -48,38 +48,30 @@ O Kafka mantém os registros durante o período de retenção e permite retomar 
 
 Para a demonstração, a proposta é começar com duas partições em `video.commands` e dois processadores. Dois vídeos atribuídos a partições diferentes podem ser processados em paralelo. Com esse desenho, uma terceira instância só receberá trabalho se houver mais partições disponíveis.
 
-## Do ambiente local à AWS
+## Do ambiente local ao Azure
 
-O Docker Compose permite testar o fluxo completo antes de contratar serviços em nuvem. A coluna da AWS descreve a implantação proposta.
+O [plano para o Azure](azure.md) separa as integrações implementadas da infraestrutura prevista para a demonstração.
 
-| Função | Desenvolvimento local | AWS |
+| Função | Desenvolvimento local | Destino proposto no Azure |
 | --- | --- | --- |
-| Execução das APIs e do processador | Contêineres Docker | Amazon ECS com AWS Fargate, um serviço por microsserviço |
-| Distribuição das imagens | Build local | Amazon Elastic Container Registry (ECR) |
-| Acesso às APIs | Portas locais | [Application Load Balancer](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html) com rotas para as duas APIs |
-| Banco relacional | PostgreSQL em contêiner | [Amazon RDS for PostgreSQL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_PostgreSQL.html) |
-| Mensageria | Apache Kafka em contêiner | [Amazon Managed Streaming for Apache Kafka (MSK)](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html) |
-| Vídeos e ZIPs | MinIO | Amazon S3 com acesso privado |
-| Frontend | Servidor de desenvolvimento do React | Arquivos estáticos em bucket S3 separado, distribuídos pelo Amazon CloudFront |
-| E-mail de falha | Mailpit para capturar mensagens de teste | Amazon Simple Email Service (SES) |
-| Observabilidade | Logs dos contêineres e métricas da aplicação | Amazon CloudWatch para logs, métricas e alarmes |
+| APIs e processador | Contêineres Docker | Container Apps, com escala por serviço |
+| Imagens | Build local | Container Registry |
+| Banco relacional | PostgreSQL em contêineres | PostgreSQL Flexible Server com bancos separados |
+| Mensageria | Apache Kafka | Event Hubs Standard com protocolo Kafka |
+| Vídeos e ZIPs | Azurite | Contêiner privado no Blob Storage |
+| Frontend | React e proxy do Vite | Static Web Apps, com roteamento das APIs a validar |
+| E-mail de falha | Mailpit | Azure Communication Services Email |
+| Observabilidade | OpenTelemetry, Grafana, Prometheus, Loki e Tempo | Manter OTLP e definir onde hospedar a coleta e os painéis |
 
 ### Cuidados na implantação
 
-- **Processamento.** Dimensionar CPU, memória e [disco temporário do Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-storage.html) com vídeos de teste. Durante a compactação, o original, os PNGs e o ZIP podem ocupar o disco ao mesmo tempo. Limitar a quantidade de trabalhos simultâneos por instância com base nesse pico.
-- **Acesso aos arquivos.** Atribuir uma [função IAM por serviço do ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html). O Auth Service dispensa acesso aos vídeos. Para o download, o Video Service pode verificar o proprietário e o estado `Completed` antes de gerar uma [URL pré-assinada do S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) de curta duração.
-- **Conexão com o Kafka.** Validar a conectividade entre o ECS e o MSK na rede privada. Para autenticação via IAM, configurar o [assinador da AWS para clientes .NET](https://docs.aws.amazon.com/msk/latest/developerguide/configure-clients-for-iam-access-control.html) nos serviços que publicam ou consomem mensagens.
-- **Notificações.** Verificar a identidade de envio e os destinatários da demonstração enquanto a conta estiver no [ambiente de testes do SES](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html). Uma falha no envio do e-mail deve repetir apenas a notificação.
-
-### Custo da demonstração
-
-O principal ponto de atenção é o **Amazon MSK**. Mesmo com poucos vídeos, o MSK Serverless cobra por hora de cluster e por hora de partição, além do volume de dados e do armazenamento. A [tabela de preços do MSK](https://aws.amazon.com/msk/pricing/) detalha os componentes da cobrança.
-
-Para o trabalho acadêmico, a recomendação é manter o ambiente diário no Docker Compose. Antes de provisionar a AWS, estimar o custo na região escolhida considerando também RDS, Fargate, balanceador, rede e armazenamento. Definir uma janela de demonstração e remover os recursos temporários ao final.
+- Medir CPU, memória e disco temporário por vídeo. O original, os PNGs e o ZIP podem ocupar espaço simultaneamente.
+- Preservar o acesso autenticado aos downloads pela API. Apenas os dois serviços de vídeo precisam acessar o contêiner de blobs.
+- Planejar o consumo de créditos por hora do Event Hubs, o tempo ativo dos workers, o armazenamento e a saída de dados. Verificar os benefícios disponíveis na assinatura antes da demonstração.
 
 ## Qualidade e entrega
 
 - **Testes.** Usar xUnit para validar as transições de estado e a autorização por proprietário. Nos testes de integração, usar Testcontainers para iniciar PostgreSQL e Kafka e verificar a publicação de pedidos pendentes e o consumo de eventos duplicados.
-- **CI/CD.** Usar GitHub Actions para compilar, executar testes e gerar as imagens Docker. Na etapa de entrega para a AWS, publicar as imagens no ECR e atualizar os serviços do ECS.
-- **Infraestrutura.** Versionar a configuração local do Docker Compose e descrever os recursos da AWS em Terraform para reproduzir o ambiente da apresentação.
+- **CI/CD.** Usar GitHub Actions para compilar, executar testes e gerar as imagens Docker. Na etapa de entrega para o Azure, publicar as imagens no Container Registry e atualizar o Container Apps.
+- **Infraestrutura.** Versionar a configuração local do Docker Compose e planejar o Terraform para a etapa de implantação no Azure.
 - **Monitoramento.** Acompanhar o tempo entre upload e conclusão, o atraso de cada grupo Kafka, os pedidos pendentes na tabela de saída e a taxa de falhas do FFmpeg. Incluir o `videoId` nos logs dos dois serviços para rastrear um processamento.
