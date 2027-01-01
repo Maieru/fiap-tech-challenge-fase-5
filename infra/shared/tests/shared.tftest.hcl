@@ -36,18 +36,13 @@ run "dev_environment" {
       azurerm_resource_group.application.location == data.azurerm_resource_group.bootstrap.location &&
       one(azurerm_subnet.apps.address_prefixes) == "10.50.0.0/24" &&
       contains(azurerm_subnet.apps.service_endpoints, "Microsoft.EventHub") &&
-      one(one(azurerm_subnet.apps.delegation).service_delegation).name == "Microsoft.App/environments" &&
-      one(azurerm_container_app_environment.shared.workload_profile).workload_profile_type == "Consumption"
+      one(one(azurerm_subnet.apps.delegation).service_delegation).name == "Microsoft.App/environments"
     )
-    error_message = "O ambiente dev deve usar a região do bootstrap, uma sub-rede delegada e o perfil Consumption."
+    error_message = "O ambiente dev deve usar a região do bootstrap, uma sub-rede delegada."
   }
 
   assert {
     condition = (
-      azurerm_container_registry.images.sku == "Basic" &&
-      !azurerm_container_registry.images.admin_enabled &&
-      azurerm_container_registry.images.azuread_authentication_as_arm_policy_enabled &&
-      azurerm_container_registry.images.role_assignment_mode == "AbacRepositoryPermissions" &&
       toset(keys(azurerm_role_assignment.image_pull)) == toset(["auth-service", "video-service", "video-processor", "frontend"]) &&
       alltrue([for name, grant in azurerm_role_assignment.image_pull :
         grant.role_definition_name == "Container Registry Repository Reader" &&

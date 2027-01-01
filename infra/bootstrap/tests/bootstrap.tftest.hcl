@@ -92,11 +92,11 @@ run "github_actions_oidc" {
     condition = (
       !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/dev/shared/") &&
       !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/bootstrap/") &&
-      alltrue([for stage in ["database", "messaging", "notifications", "observability", "applications"] :
+      alltrue([for stage in ["platform", "database", "messaging", "notifications", "observability", "applications"] :
         strcontains(azurerm_role_assignment.dev_state.condition, "terraform/dev/${stage}/terraform.tfstate")
       ])
     )
-    error_message = "Somente as cinco etapas descartáveis devem permitir escrita."
+    error_message = "Somente as seis etapas descartáveis devem permitir escrita."
   }
 
   assert {

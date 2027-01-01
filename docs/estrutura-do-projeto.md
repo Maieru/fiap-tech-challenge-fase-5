@@ -20,6 +20,7 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 ├── infra/
 │   ├── bootstrap/
 │   ├── shared/
+│   ├── platform/
 │   ├── database/
 │   ├── messaging/
 │   ├── notifications/

@@ -17,7 +17,7 @@ resource "azurerm_container_app_job" "initialize" {
   name                         = "init-fiapx-dev"
   resource_group_name          = local.group.name
   location                     = local.group.location
-  container_app_environment_id = data.terraform_remote_state.shared.outputs.container_app_environment_id
+  container_app_environment_id = data.terraform_remote_state.platform.outputs.container_app_environment_id
   replica_timeout_in_seconds   = 120
   replica_retry_limit          = 3
   tags                         = local.tags

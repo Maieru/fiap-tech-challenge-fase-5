@@ -26,7 +26,7 @@ O provider usa a assinatura ativa. O backend aponta para uma conta específica, 
 | [access.tf](access.tf) | Identidade e função `Storage Blob Data Contributor` no escopo do contêiner |
 | [github-auth.tf](github-auth.tf) | Identidade gerenciada e relação de confiança OIDC com o GitHub |
 | [github-infra-auth.tf](github-infra-auth.tf) | Permissões de leitura do GitHub Actions |
-| [github-state.tf](github-state.tf) | Escrita nos cinco estados descartáveis |
+| [github-state.tf](github-state.tf) | Escrita nos seis estados descartáveis |
 | [variables.tf](variables.tf) | Região, registro dos provedores e identidade opcional |
 | [outputs.tf](outputs.tf) | Configuração parcial do backend e IDs para o GitHub Actions |
 

@@ -1,6 +1,6 @@
 # Observabilidade no Azure
 
-Provisione esta etapa depois de [shared](../shared/README.md) e [messaging](../messaging/README.md), antes de [applications](../applications/README.md). O bootstrap registra `microsoft.insights` e `Microsoft.OperationalInsights`. O backend usa a chave `terraform/dev/observability/terraform.tfstate`.
+Provisione esta etapa depois de [shared](../shared/README.md), [platform](../platform/README.md) e [messaging](../messaging/README.md), antes de [applications](../applications/README.md). O bootstrap registra `microsoft.insights` e `Microsoft.OperationalInsights`. O backend usa a chave `terraform/dev/observability/terraform.tfstate`.
 
 ## Arquitetura de desenvolvimento
 

@@ -14,6 +14,10 @@ resource "azurerm_role_definition" "platform" {
       "Microsoft.App/containerApps/*",
       "Microsoft.App/jobs/*",
       "Microsoft.App/managedEnvironments/join/action",
+      "Microsoft.App/managedEnvironments/write",
+      "Microsoft.App/managedEnvironments/delete",
+      "Microsoft.ContainerRegistry/registries/write",
+      "Microsoft.ContainerRegistry/registries/delete",
       "Microsoft.Communication/communicationServices/*",
       "Microsoft.Communication/emailServices/*",
       "Microsoft.DBforPostgreSQL/flexibleServers/*",
@@ -36,7 +40,7 @@ resource "azurerm_role_assignment" "platform" {
 }
 
 resource "azurerm_role_assignment" "image_push" {
-  scope                = azurerm_container_registry.images.id
+  scope                = azurerm_resource_group.application.id
   role_definition_name = "Container Registry Repository Writer"
   principal_id         = data.azurerm_user_assigned_identity.github.principal_id
   principal_type       = "ServicePrincipal"

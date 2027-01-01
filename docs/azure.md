@@ -85,6 +85,6 @@ A etapa [applications](../infra/applications/README.md) configura o Azure API Ma
 ## Verificações antes da implantação
 
 - Confirmar assinatura, região, cotas e saldo estudantil. Estimar os custos de capacidade por hora, armazenamento, tráfego e telemetria para uma janela de demonstração.
-- Após o [shared](../infra/shared/README.md), revisar [database](../infra/database/README.md), [messaging](../infra/messaging/README.md) e [notifications](../infra/notifications/README.md). Preparar os usuários SQL e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
+- Após o [shared](../infra/shared/README.md), provisionar [platform](../infra/platform/README.md) e revisar [database](../infra/database/README.md), [messaging](../infra/messaging/README.md) e [notifications](../infra/notifications/README.md). Preparar os usuários SQL e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
 - Validar o roteamento de `/auth`, `/videos` e `/otel`, o limite de upload de 100 MiB e a proteção dos endpoints. Manter os dois bancos PostgreSQL separados e usar TLS.
 - Em um ambiente próprio de homologação, testar acesso aos blobs por identidade, entrega real de e-mail, reentrega de mensagens e recuperação após indisponibilidade. Conferir a telemetria antes de liberar a demonstração.

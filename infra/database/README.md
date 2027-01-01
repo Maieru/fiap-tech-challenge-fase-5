@@ -19,7 +19,7 @@ terraform -chdir=infra/database test
 
 ## Plano com o Azure
 
-Aplique primeiro as alterações de bootstrap e shared quando decidir provisionar. O estado desta etapa usa `terraform/dev/database/terraform.tfstate`. Confira a assinatura ativa com `az account show`.
+Aplique primeiro as alterações de bootstrap, shared e [platform](../platform/README.md) quando decidir provisionar. O estado desta etapa usa `terraform/dev/database/terraform.tfstate`. Confira a assinatura ativa com `az account show`.
 
 ```powershell
 terraform -chdir=infra/database init

@@ -2,11 +2,11 @@
 
 O workflow [Gerenciar Azure](../.github/workflows/manage-platform.yml) opera o ambiente `dev` da `main`. O `apply` é manual. O `destroy` pode ser manual e também está agendado **todos os dias às 23h30 de Brasília** (02h30 UTC). As operações são serializadas.
 
-**A limpeza apaga o PostgreSQL com as contas e o histórico, as mensagens do Event Hubs, o domínio de e-mail, o monitoramento, o gateway e as aplicações.** O Storage do shared mantém os vídeos e ZIPs. Eles podem ficar sem vínculo com o banco recriado. O ACR mantém as imagens. Esses recursos podem continuar consumindo créditos.
+**A limpeza apaga o PostgreSQL com as contas e o histórico, as mensagens do Event Hubs, o domínio de e-mail, o monitoramento, o gateway e as aplicações.** O Storage do shared mantém os vídeos e ZIPs. Eles podem ficar sem vínculo com o banco recriado. Os blobs continuam consumindo créditos. A limpeza remove também o ACR com todas as imagens e o ambiente do Container Apps, incluindo a rede gerenciada pelo Azure (balanceador e IPs públicos).
 
 ## Configuração inicial
 
-1. Com a conta administrativa da assinatura, revise e aplique uma vez as versões atualizadas de [bootstrap](bootstrap/README.md) e [shared](shared/README.md), nessa ordem. Essas raízes permanecem sob administração local. O bootstrap autoriza escrita apenas nos cinco estados descartáveis. O shared dá à identidade OIDC acesso ao grupo de desenvolvimento e publicação no ACR.
+1. Com a conta administrativa da assinatura, revise e aplique uma vez as versões atualizadas de [bootstrap](bootstrap/README.md) e [shared](shared/README.md), nessa ordem. Essas raízes permanecem sob administração local. O bootstrap autoriza escrita apenas nos seis estados descartáveis. O shared dá à identidade OIDC acesso ao grupo de desenvolvimento e publicação no ACR.
 2. Na raiz do repositório, execute `terraform -chdir=infra/bootstrap output -json github_actions_secrets` para obter os três IDs.
 3. Em [Settings → Secrets and variables → Actions](https://github.com/Maieru/fiap-tech-challenge-fase-5/settings/secrets/actions), cadastre os valores abaixo no repositório. Preserve os valores já cadastrados se ainda forem válidos.
 
@@ -32,7 +32,7 @@ Proteja a branch `main` e revise alterações nos workflows com `id-token: write
 
 Abra **Actions → Gerenciar Azure → Run workflow**, selecione `main` e escolha a operação.
 
-- **apply** publica as quatro imagens no ACR com o SHA do commit. Em seguida, executa `database → messaging → notifications → observability → applications`. Após o banco, o job privado `init-fiapx-dev` cria ou atualiza os usuários SQL. As APIs executam as migrações na inicialização. Veja `frontend_url`, `api_url` e `dashboard_url` nas saídas do Terraform.
+- **apply** cria o [platform](platform/README.md) e publica as quatro imagens no ACR com o SHA do commit. Em seguida, executa `database → messaging → notifications → observability → applications`. Após o banco, o job privado `init-fiapx-dev` cria ou atualiza os usuários SQL. As APIs executam as migrações na inicialização. Veja `frontend_url`, `api_url` e `dashboard_url` nas saídas do Terraform.
 - **destroy** percorre a ordem inversa. Ignora estados ausentes ou vazios. Se uma etapa falhar, tenta limpar as demais e sinaliza falha ao final. Verifique o log e repita o destroy manual após corrigir o problema. O endereço do gateway muda quando o ambiente é recriado.
 
 O agendamento passa a valer quando o workflow estiver na branch padrão. O GitHub pode atrasar ou omitir execuções e desativa agendamentos em repositórios públicos após 60 dias sem atividade. Confira a execução e o consumo de créditos. [Regras de agendamento do GitHub](https://docs.github.com/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)

@@ -18,9 +18,9 @@ Em caso de falha no processamento, consulte a mensagem no [Mailpit local](http:/
 
 O [guia do GitHub Actions](infra/README.md) explica como configurar o acesso e executar o workflow **Gerenciar Azure**. A limpeza diária às **23h30 de Brasília** destrói as etapas posteriores ao shared, incluindo o banco de dados e as mensagens.
 
-O [bootstrap do Terraform](infra/bootstrap/README.md) mantém o estado remoto e configura a federação com o GitHub Actions. A segunda etapa, [shared](infra/shared/README.md), define a rede, o ambiente do Container Apps, o registro de imagens, as identidades e o armazenamento dos vídeos em desenvolvimento.
+O [bootstrap do Terraform](infra/bootstrap/README.md) mantém o estado remoto e configura a federação com o GitHub Actions. A segunda etapa, [shared](infra/shared/README.md), define a rede, as identidades e o armazenamento dos vídeos em desenvolvimento.
 
-Depois do shared, [database](infra/database/README.md) define o PostgreSQL privado, [messaging](infra/messaging/README.md) define os quatro hubs do protocolo Kafka e [notifications](infra/notifications/README.md) configura o envio de e-mails com domínio gerenciado pela Microsoft. As três etapas têm estados independentes e podem ser planejadas em paralelo.
+O [platform](infra/platform/README.md) cria o ambiente do Container Apps e o registro de imagens. Depois dele, [database](infra/database/README.md) define o PostgreSQL privado, [messaging](infra/messaging/README.md) define os quatro hubs do protocolo Kafka e [notifications](infra/notifications/README.md) configura o envio de e-mails com domínio gerenciado pela Microsoft. As três etapas têm estados independentes e podem ser planejadas em paralelo.
 
 Após messaging, [observability](infra/observability/README.md) configura o coletor interno, o Grafana e o monitoramento do Event Hubs. Em seguida, [applications](infra/applications/README.md) reúne o Azure API Management, as APIs, o processador e o frontend. Consulte os pré-requisitos de banco e imagens antes de provisionar.
 

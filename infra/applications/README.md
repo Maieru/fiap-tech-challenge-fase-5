@@ -1,6 +1,6 @@
 # Aplicações de desenvolvimento no Azure
 
-A etapa usa os estados de [shared](../shared/README.md), [database](../database/README.md), [messaging](../messaging/README.md), [notifications](../notifications/README.md) e [observability](../observability/README.md). Seu próprio estado fica em `terraform/dev/applications/terraform.tfstate`.
+A etapa usa os estados de [shared](../shared/README.md), [platform](../platform/README.md), [database](../database/README.md), [messaging](../messaging/README.md), [notifications](../notifications/README.md) e [observability](../observability/README.md). Seu próprio estado fica em `terraform/dev/applications/terraform.tfstate`.
 
 ## Tráfego
 
@@ -34,9 +34,9 @@ terraform -chdir=infra/applications test
 
 O [workflow de desenvolvimento](../README.md) automatiza a inicialização SQL e a publicação das imagens. As instruções abaixo também servem para implantação manual.
 
-1. Revise o [bootstrap](../bootstrap/README.md) com `Microsoft.ApiManagement` e o shared com a identidade do frontend. Provisione essas etapas antes das dependências de dados, mensageria e e-mail. Depois de messaging, provisione observability antes de applications.
+1. Revise o [bootstrap](../bootstrap/README.md) com `Microsoft.ApiManagement` e o shared com a identidade do frontend. Provisione essas etapas e depois o platform antes das dependências de dados, mensageria e e-mail. Depois de messaging, provisione observability antes de applications.
 2. Execute o job `init-fiapx-dev` na rede privada para criar os usuários SQL `fiap_auth` e `fiap_videos` com permissão para conectar e executar migrações somente no respectivo banco, `auth_db` e `fiap_videos`. As APIs executam migrações na inicialização. Mantenha a conta administrativa fora dos contêineres.
-3. Publique as imagens Linux no ACR com uma tag de versão comum, como o SHA do commit. O output `registry.login_server` do shared indica o servidor. A identidade que publicar precisa de permissão de escrita nos repositórios. As identidades das aplicações têm apenas leitura das próprias imagens.
+3. Publique as imagens Linux no ACR com uma tag de versão comum, como o SHA do commit. O output `registry_login_server` do platform indica o servidor. A identidade que publicar precisa de permissão de escrita nos repositórios. As identidades das aplicações têm apenas leitura das próprias imagens.
 
 | Repositório | Contexto de build | Dockerfile relativo à raiz do projeto |
 | --- | --- | --- |

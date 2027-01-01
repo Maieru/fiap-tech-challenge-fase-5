@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Only these roots belong to the disposable environment.
-stages=(database messaging notifications observability applications)
+stages=(platform database messaging notifications observability applications)
 
 tf() {
   terraform "-chdir=infra/$stage" "$@"
@@ -17,8 +17,8 @@ initialize() {
 
 publish_images() {
   local registry image
-  registry=$(az acr list -g rg-fiapx-dev --query "[?starts_with(name, 'acrfiapxdev')].loginServer" -o tsv)
-  [[ $registry =~ ^acrfiapxdev[a-f0-9]{12}\.azurecr\.io$ ]] || { echo "Confira o ACR do shared."; exit 1; }
+  registry=$(tf output -raw registry_login_server)
+  [[ $registry =~ ^acrfiapxdev[a-f0-9]{12}\.azurecr\.io$ ]] || { echo "Confira o ACR do platform."; exit 1; }
   az acr login --name "${registry%%.*}"
   while read -r image dockerfile context; do
     docker build -f "$dockerfile" -t "$registry/$image:$TF_VAR_image_tag" "$context"
@@ -53,11 +53,11 @@ case "${1:-}" in
       key="TF_VAR_$name"
       [[ -n ${!key:-} ]] || { echo "::error::Falta $key"; exit 1; }
     done
-    publish_images
     for stage in "${stages[@]}"; do
       echo "Aplicando $stage"
       initialize
       tf apply -input=false -auto-approve -lock-timeout=5m
+      if [[ $stage == platform ]]; then publish_images; fi
       if [[ $stage == database ]]; then initialize_users; fi
     done
     ;;

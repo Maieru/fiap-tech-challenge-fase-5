@@ -16,11 +16,10 @@ run() {
 
 az() {
   case "$1 $2 $3" in
-    "acr list "*) echo acrfiapxdev123456789abc.azurecr.io ;;
     "acr login "*) ;;
     "containerapp job start") echo init >> "$CALLS"; echo execution ;;
     "containerapp job execution") echo Succeeded ;;
-    "storage blob list") printf 'terraform/dev/%s/terraform.tfstate\n' bootstrap shared database messaging notifications observability applications ;;
+    "storage blob list") printf 'terraform/dev/%s/terraform.tfstate\n' bootstrap shared platform database messaging notifications observability applications ;;
     *) return 1 ;;
   esac
 }
@@ -29,6 +28,7 @@ terraform() {
   local stage=${1#-chdir=infra/}
   case "$2" in
     init) ;;
+    output) [[ $stage == platform && $4 == registry_login_server ]] || return 1; echo acrfiapxdev123456789abc.azurecr.io ;;
     state) if [[ $stage != "${EMPTY:-}" ]]; then echo azurerm_example.test; fi ;;
     apply|destroy)
       echo "$2 $stage" >> "$CALLS"
@@ -42,15 +42,18 @@ for name in administrator_password database_passwords jwt_signing_key grafana_ad
   export "TF_VAR_$name=test"
 done
 
+if FAIL=platform run apply; then exit 1; fi
+[[ $(cat "$CALLS") == "apply platform" ]]
+: > "$CALLS"
 run apply
 [[ $(grep -c '^push$' "$CALLS") == 4 ]]
-[[ $(grep -E '^(apply|init)' "$CALLS") == $'apply database\ninit\napply messaging\napply notifications\napply observability\napply applications' ]]
+[[ $(grep -E '^(apply|init|push)' "$CALLS") == $'apply platform\npush\npush\npush\npush\napply database\ninit\napply messaging\napply notifications\napply observability\napply applications' ]]
 
 : > "$CALLS"
 run destroy
-[[ $(cat "$CALLS") == $'destroy applications\ndestroy observability\ndestroy notifications\ndestroy messaging\ndestroy database' ]]
+[[ $(cat "$CALLS") == $'destroy applications\ndestroy observability\ndestroy notifications\ndestroy messaging\ndestroy database\ndestroy platform' ]]
 
 : > "$CALLS"
 if EMPTY=notifications FAIL=observability run destroy; then exit 1; fi
-[[ $(cat "$CALLS") == $'destroy applications\ndestroy observability\ndestroy messaging\ndestroy database' ]]
+[[ $(cat "$CALLS") == $'destroy applications\ndestroy observability\ndestroy messaging\ndestroy database\ndestroy platform' ]]
 echo 'Platform tests passed'

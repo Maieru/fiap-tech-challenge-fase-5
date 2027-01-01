@@ -28,7 +28,7 @@ resource "azurerm_api_management" "gateway" {
   lifecycle {
     precondition {
       condition     = local.valid_environment
-      error_message = "Confira a assinatura, o workspace e o shared de dev antes de criar o gateway."
+      error_message = "Confira a assinatura, o workspace e o platform de dev antes de criar o gateway."
     }
   }
 }

@@ -5,31 +5,35 @@ mock_provider "azurerm" {
 }
 
 override_data {
+  target = data.terraform_remote_state.stage["platform"]
+  values = {
+    outputs = {
+      container_app_environment_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.App/managedEnvironments/cae-fiapx-dev"
+      registry_login_server        = "fiapx.azurecr.io"
+    }
+  }
+}
+
+override_data {
   target = data.terraform_remote_state.stage["shared"]
   values = {
     outputs = {
-      resource_group               = { name = "rg-fiapx-dev", location = "brazilsouth" }
-      container_app_environment_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.App/managedEnvironments/cae-fiapx-dev"
-      registry                     = { login_server = "fiapx.azurecr.io" }
+      resource_group = { name = "rg-fiapx-dev", location = "brazilsouth" }
       services = {
         auth-service = {
           identity_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-auth-service"
-          repository  = "fiapx.azurecr.io/auth-service"
           environment = { AZURE_CLIENT_ID = "33333333-3333-3333-3333-333333333333" }
         }
         video-service = {
           identity_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-video-service"
-          repository  = "fiapx.azurecr.io/video-service"
           environment = { AZURE_CLIENT_ID = "33333333-3333-3333-3333-333333333333", Storage__Container = "fiap-videos", Storage__ServiceUrl = "https://example.blob.core.windows.net/" }
         }
         video-processor = {
           identity_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-video-processor"
-          repository  = "fiapx.azurecr.io/video-processor"
           environment = { AZURE_CLIENT_ID = "33333333-3333-3333-3333-333333333333", Storage__Container = "fiap-videos", Storage__ServiceUrl = "https://example.blob.core.windows.net/" }
         }
         frontend = {
           identity_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-frontend"
-          repository  = "fiapx.azurecr.io/frontend"
           environment = { AZURE_CLIENT_ID = "33333333-3333-3333-3333-333333333333" }
         }
       }

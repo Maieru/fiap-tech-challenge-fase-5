@@ -5,11 +5,20 @@ mock_provider "azurerm" {
 }
 
 override_data {
+  target = data.terraform_remote_state.platform
+  values = {
+    outputs = {
+      container_app_environment_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.App/managedEnvironments/cae-fiapx-dev"
+    }
+  }
+}
+
+override_data {
+
   target = data.terraform_remote_state.shared
   values = {
     outputs = {
-      resource_group               = { name = "rg-fiapx-dev", location = "brazilsouth" }
-      container_app_environment_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.App/managedEnvironments/cae-fiapx-dev"
+      resource_group = { name = "rg-fiapx-dev", location = "brazilsouth" }
       network = {
         name           = "vnet-fiapx-dev"
         id             = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.Network/virtualNetworks/vnet-fiapx-dev"

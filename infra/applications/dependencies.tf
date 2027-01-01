@@ -1,7 +1,7 @@
 data "azurerm_client_config" "current" {}
 
 data "terraform_remote_state" "stage" {
-  for_each = toset(["shared", "database", "messaging", "notifications", "observability"])
+  for_each = toset(["shared", "platform", "database", "messaging", "notifications", "observability"])
   backend  = "azurerm"
   config = {
     resource_group_name  = "rg-fiapx-tfstate"
@@ -14,6 +14,7 @@ data "terraform_remote_state" "stage" {
 
 locals {
   shared    = data.terraform_remote_state.stage["shared"].outputs
+  platform  = data.terraform_remote_state.stage["platform"].outputs
   databases = data.terraform_remote_state.stage["database"].outputs.databases
   kafka     = data.terraform_remote_state.stage["messaging"].outputs.kafka
   email     = data.terraform_remote_state.stage["notifications"].outputs.video_service_environment

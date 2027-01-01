@@ -30,6 +30,7 @@ resource "azurerm_role_assignment" "dev_state" {
     AND
     (
       !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write'})
+      OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringEquals 'terraform/dev/platform/terraform.tfstate'
       OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringEquals 'terraform/dev/database/terraform.tfstate'
       OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringEquals 'terraform/dev/messaging/terraform.tfstate'
       OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringEquals 'terraform/dev/notifications/terraform.tfstate'

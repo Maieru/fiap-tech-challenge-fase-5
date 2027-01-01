@@ -1,6 +1,6 @@
 locals {
   valid_environment = terraform.workspace == "default" && startswith(
-    lower(local.shared.container_app_environment_id),
+    lower(local.platform.container_app_environment_id),
     "/subscriptions/${lower(data.azurerm_client_config.current.subscription_id)}/resourcegroups/rg-fiapx-dev/"
   )
   tags = {
@@ -16,7 +16,7 @@ resource "azurerm_container_app" "service" {
 
   name                         = each.key
   resource_group_name          = local.shared.resource_group.name
-  container_app_environment_id = local.shared.container_app_environment_id
+  container_app_environment_id = local.platform.container_app_environment_id
   revision_mode                = "Single"
   workload_profile_name        = "Consumption"
   tags                         = merge(local.tags, { service = each.key })
@@ -27,7 +27,7 @@ resource "azurerm_container_app" "service" {
   }
 
   registry {
-    server   = local.shared.registry.login_server
+    server   = local.platform.registry_login_server
     identity = local.shared.services[each.key].identity_id
   }
 
@@ -45,7 +45,7 @@ resource "azurerm_container_app" "service" {
 
     container {
       name   = each.key
-      image  = "${local.shared.services[each.key].repository}:${var.image_tag}"
+      image  = "${local.platform.registry_login_server}/${each.key}:${var.image_tag}"
       cpu    = each.value.cpu
       memory = each.value.memory
       args   = each.key == "video-processor" ? ["--kafka"] : null
