@@ -47,7 +47,7 @@ terraform -chdir=infra/shared init
 terraform -chdir=infra/shared plan
 ```
 
-Revise o consumo de créditos antes da implantação, em especial o [registro de imagens](https://azure.microsoft.com/pricing/details/container-registry/), a rede e os blobs. O ambiente usa o perfil Consumption sem nós dedicados ou workspace do Log Analytics. A configuração de coleta e retenção de telemetria ficará para a etapa de observabilidade.
+Revise o consumo de créditos antes da implantação, em especial o [registro de imagens](https://azure.microsoft.com/pricing/details/container-registry/), a rede e os blobs. O ambiente usa o perfil Consumption sem nós dedicados ou workspace do Log Analytics. A etapa [observability](../observability/README.md) configura a coleta e o workspace dos diagnósticos do Event Hubs.
 
 ## Próximas etapas
 

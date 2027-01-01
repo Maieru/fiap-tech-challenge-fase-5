@@ -53,7 +53,7 @@ Planeje um namespace [Standard ou superior](https://azure.microsoft.com/pricing/
 | `video.commands.dlq` | Video Processor | Revisão operacional |
 | `video.events.dlq` | Video Service | Revisão operacional |
 
-Use pelo menos duas partições em `video.commands` e duas réplicas do processador para testar concorrência. O [monitoramento local](monitoramento.md) usa o exporter do Apache Kafka. Na etapa de infraestrutura, valide a coleta de métricas e o atraso dos consumidores no Event Hubs.
+Use pelo menos duas partições em `video.commands` e duas réplicas do processador para testar concorrência. O [monitoramento local](monitoramento.md) usa o exporter do Apache Kafka. No Azure, use o Log Analytics para acompanhar o volume do Event Hubs. O plano Standard não oferece o log de atraso por consumidor.
 
 ### Notificações
 
@@ -80,7 +80,7 @@ O novo volume `azurite-data` começa vazio. Trocar de provedor não copia o cont
 
 ## Publicação no Azure
 
-A etapa [applications](../infra/applications/README.md) configura o Azure API Management, as duas APIs, o processador e o frontend no Container Apps. O frontend usa Caddy para encaminhar `/auth` e `/videos` ao gateway. A coleta OTLP na nuvem fica para a etapa de observabilidade.
+A etapa [applications](../infra/applications/README.md) configura o Azure API Management, as duas APIs, o processador e o frontend no Container Apps. O frontend usa Caddy para encaminhar `/auth` e `/videos` ao gateway. A etapa [observability](../infra/observability/README.md) fornece o destino OTLP interno, o Grafana e os diagnósticos do Event Hubs. Provisione-a depois de messaging e antes de applications.
 
 ## Verificações antes da implantação
 

@@ -61,7 +61,7 @@ O [plano para o Azure](azure.md) separa as integrações implementadas da infrae
 | Vídeos e ZIPs | Azurite | Contêiner privado no Blob Storage |
 | Frontend | React e proxy do Vite | Container Apps com Caddy e Azure API Management |
 | E-mail de falha | Mailpit | Azure Communication Services Email |
-| Observabilidade | OpenTelemetry, Grafana, Prometheus, Loki e Tempo | Manter OTLP e definir onde hospedar a coleta e os painéis |
+| Observabilidade | OpenTelemetry, Grafana, Prometheus, Loki e Tempo | Mesma stack em Container Apps e diagnósticos do Event Hubs no Azure Monitor |
 
 ### Cuidados na implantação
 

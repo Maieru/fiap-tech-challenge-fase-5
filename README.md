@@ -20,7 +20,7 @@ O [bootstrap do Terraform](infra/bootstrap/README.md) mantém o estado remoto e 
 
 Depois do shared, [database](infra/database/README.md) define o PostgreSQL privado, [messaging](infra/messaging/README.md) define os quatro hubs do protocolo Kafka e [notifications](infra/notifications/README.md) configura o envio de e-mails com domínio gerenciado pela Microsoft. As três etapas têm estados independentes e podem ser planejadas em paralelo.
 
-A etapa [applications](infra/applications/README.md) reúne o Azure API Management, as APIs, o processador e o frontend. Consulte os pré-requisitos de banco e imagens antes de provisionar.
+Após messaging, [observability](infra/observability/README.md) configura o coletor interno, o Grafana e o monitoramento do Event Hubs. Em seguida, [applications](infra/applications/README.md) reúne o Azure API Management, as APIs, o processador e o frontend. Consulte os pré-requisitos de banco e imagens antes de provisionar.
 
 O [plano de migração](docs/azure.md) descreve como os serviços usam Blob Storage, Event Hubs e Azure Communication Services Email. O Compose usa Azurite, Kafka e Mailpit sem exigir assinatura ou credenciais de nuvem.
 

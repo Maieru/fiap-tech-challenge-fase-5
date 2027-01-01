@@ -1,6 +1,6 @@
 # Aplicações de desenvolvimento no Azure
 
-A etapa usa os estados de [shared](../shared/README.md), [database](../database/README.md), [messaging](../messaging/README.md) e [notifications](../notifications/README.md). Seu próprio estado fica em `terraform/dev/applications/terraform.tfstate`.
+A etapa usa os estados de [shared](../shared/README.md), [database](../database/README.md), [messaging](../messaging/README.md), [notifications](../notifications/README.md) e [observability](../observability/README.md). Seu próprio estado fica em `terraform/dev/applications/terraform.tfstate`.
 
 ## Tráfego
 
@@ -32,7 +32,7 @@ terraform -chdir=infra/applications test
 
 ## Antes do primeiro deploy
 
-1. Revise o [bootstrap](../bootstrap/README.md) com `Microsoft.ApiManagement` e o shared com a identidade do frontend. Provisione essas etapas antes das três dependências de dados, mensageria e e-mail.
+1. Revise o [bootstrap](../bootstrap/README.md) com `Microsoft.ApiManagement` e o shared com a identidade do frontend. Provisione essas etapas antes das dependências de dados, mensageria e e-mail. Depois de messaging, provisione observability antes de applications.
 2. Na rede privada, crie os usuários SQL `fiap_auth` e `fiap_videos` com permissão para conectar e executar migrações somente no respectivo banco, `auth_db` e `fiap_videos`. As APIs executam migrações na inicialização. Mantenha a conta administrativa fora dos contêineres.
 3. Publique as imagens Linux no ACR com uma tag de versão comum, como o SHA do commit. O output `registry.login_server` do shared indica o servidor. A identidade que publicar precisa de permissão de escrita nos repositórios. As identidades das aplicações têm apenas leitura das próprias imagens.
 
@@ -62,4 +62,4 @@ terraform -chdir=infra/applications plan
 
 A execução precisa ler os estados anteriores e consultar as chaves das políticas SAS de cada serviço de vídeo. O Terraform configura as credenciais como segredos do Container Apps. Restrinja o acesso ao backend e aos planos salvos, pois contêm as senhas, a chave JWT e as conexões SAS. Ao rotacionar segredos, publique uma nova revisão das aplicações afetadas.
 
-Após o provisionamento, consulte os outputs `frontend_url` e `api_url`. Confira cadastro, login, upload, histórico, downloads, exclusão e notificação de falha. Verifique também se chamadas externas diretas aos contêineres das APIs são rejeitadas. A coleta OTLP na nuvem fica para a etapa de observabilidade.
+Após o provisionamento, consulte os outputs `frontend_url` e `api_url`. Confira cadastro, login, upload, histórico, downloads, exclusão e notificação de falha. Verifique também se chamadas externas diretas aos contêineres das APIs são rejeitadas. Verifique os sinais no Grafana pelo output `dashboard_url` de observability.

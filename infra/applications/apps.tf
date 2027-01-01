@@ -51,7 +51,7 @@ resource "azurerm_container_app" "service" {
       args   = each.key == "video-processor" ? ["--kafka"] : null
 
       dynamic "env" {
-        for_each = merge(local.shared.services[each.key].environment, each.value.env)
+        for_each = merge(local.shared.services[each.key].environment, each.value.env, local.telemetry[each.key])
         content {
           name  = env.key
           value = env.value

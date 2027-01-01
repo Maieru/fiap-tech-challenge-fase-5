@@ -1,4 +1,16 @@
 locals {
+  telemetry = {
+    for name in keys(local.apps) : name => name == "frontend" ? tomap({
+      OTLP_HOST = local.otlp_host
+      }) : tomap({
+      OTEL_SERVICE_NAME                                                   = name
+      OTEL_EXPORTER_OTLP_ENDPOINT                                         = "https://${local.otlp_host}"
+      OTEL_EXPORTER_OTLP_PROTOCOL                                         = "http/protobuf"
+      OTEL_METRIC_EXPORT_INTERVAL                                         = "10000"
+      "Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command" = "Warning"
+    })
+  }
+
   database_users = {
     auth-service  = "fiap_auth"
     video-service = "fiap_videos"

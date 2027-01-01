@@ -5,6 +5,27 @@
 }
 
 :8080 {
+	@telemetry {
+		method POST
+		path /otel/v1/logs /otel/v1/metrics /otel/v1/traces
+		header Content-Type application/json*
+	}
+	handle @telemetry {
+		uri strip_prefix /otel
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy https://{$OTLP_HOST} {
+			header_up Host {$OTLP_HOST}
+			header_up -Authorization
+			header_up -Cookie
+		}
+	}
+	@otherTelemetry path /otel/*
+	handle @otherTelemetry {
+		respond 404
+	}
+
 	@api path /auth /auth/* /videos /videos/*
 	handle @api {
 		reverse_proxy https://{$API_HOST} {

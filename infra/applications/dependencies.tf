@@ -1,7 +1,7 @@
 data "azurerm_client_config" "current" {}
 
 data "terraform_remote_state" "stage" {
-  for_each = toset(["shared", "database", "messaging", "notifications"])
+  for_each = toset(["shared", "database", "messaging", "notifications", "observability"])
   backend  = "azurerm"
   config = {
     resource_group_name  = "rg-fiapx-tfstate"
@@ -18,6 +18,7 @@ locals {
   databases = data.terraform_remote_state.stage["database"].outputs.databases
   kafka     = data.terraform_remote_state.stage["messaging"].outputs.kafka
   email     = data.terraform_remote_state.stage["notifications"].outputs.video_service_environment
+  otlp_host = data.terraform_remote_state.stage["observability"].outputs.otlp_host
 }
 
 data "azurerm_eventhub_namespace_authorization_rule" "service" {

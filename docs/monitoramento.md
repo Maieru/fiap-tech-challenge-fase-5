@@ -1,5 +1,7 @@
 # Monitoramento local
 
+Para o ambiente de desenvolvimento no Azure, consulte [Observabilidade no Azure](../infra/observability/README.md). As senhas e os endereços deste guia valem apenas para o Compose.
+
 Na raiz do repositório, execute `docker compose -f src/docker-compose.yml up -d --build`. Abra o [frontend](http://127.0.0.1:5173), crie uma conta, envie um vídeo e consulte o histórico. Aguarde cerca de 30 segundos para a primeira coleta de métricas. Os gráficos de taxa e percentil precisam de mais de uma amostra.
 
 O [Grafana](http://127.0.0.1:3000/d/fiap-x) abre o painel **FIAP X · Monitoramento**. Use `admin` e a senha local descrita no [README](../README.md#monitoramento). Os 20 painéis cobrem Kafka, APIs, navegador, processamento de vídeos, CPU, memória e logs.

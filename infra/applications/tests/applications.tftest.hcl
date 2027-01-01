@@ -79,6 +79,11 @@ override_data {
   }
 }
 
+override_data {
+  target = data.terraform_remote_state.stage["observability"]
+  values = { outputs = { otlp_host = "telemetry.internal.example.test" } }
+}
+
 variables {
   image_tag          = "test-123"
   publisher_email    = "test@example.com"
@@ -88,6 +93,13 @@ variables {
 
 run "gateway_and_services" {
   command = plan
+
+  assert {
+    condition = alltrue([for name, app in azurerm_container_app.service :
+      contains([for e in one(one(app.template).container).env : e.name], name == "frontend" ? "OTLP_HOST" : "OTEL_EXPORTER_OTLP_ENDPOINT")
+    ])
+    error_message = "Todos os serviços e o proxy do frontend precisam do destino de telemetria."
+  }
 
   assert {
     condition = (

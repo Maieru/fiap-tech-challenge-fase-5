@@ -44,6 +44,7 @@ resource "azurerm_resource_provider_registration" "shared" {
     "Microsoft.ContainerRegistry",
     "Microsoft.DBforPostgreSQL",
     "Microsoft.EventHub",
+    "microsoft.insights",
     "Microsoft.Network",
     "Microsoft.OperationalInsights",
   ], var.externally_registered_shared_providers)

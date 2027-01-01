@@ -1,0 +1,25 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	@ingest {
+		method POST
+		path /v1/metrics /v1/traces /v1/logs
+	}
+	handle @ingest {
+		reverse_proxy 127.0.0.1:4318
+	}
+	handle_path /prometheus/* {
+		reverse_proxy 127.0.0.1:9090
+	}
+	handle_path /loki/* {
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle_path /tempo/* {
+		reverse_proxy 127.0.0.1:3200
+	}
+	respond 404
+}
