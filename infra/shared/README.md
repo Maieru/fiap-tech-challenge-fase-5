@@ -53,4 +53,4 @@ Revise o consumo de créditos antes da implantação, em especial o [registro de
 
 Depois de provisionar o ambiente, consulte `terraform -chdir=infra/shared output -json services`. No deploy, associe a identidade pelo `identity_id`, use o repositório indicado com uma tag de versão e passe o mapa `environment` ao contêiner. O mapa fornece `AZURE_CLIENT_ID` e, para os serviços de vídeo, `Storage__ServiceUrl` e `Storage__Container`.
 
-O PostgreSQL precisará de uma sub-rede própria. Use um intervalo livre da VNet, por exemplo `10.50.1.0/24`. O banco, a mensageria, o e-mail, a publicação das imagens e o deploy dos serviços e do frontend ficam em etapas posteriores. Remova os recursos dependentes antes de desfazer o shared. A exclusão da conta de vídeos afeta os dados armazenados.
+A etapa [database](../database/README.md) usa a sub-rede `10.50.1.0/24`. A etapa [messaging](../messaging/README.md) usa o endpoint de serviço `Microsoft.EventHub` da sub-rede dos aplicativos. Remova os recursos dependentes antes de desfazer o shared. A exclusão da conta de vídeos afeta os dados armazenados.

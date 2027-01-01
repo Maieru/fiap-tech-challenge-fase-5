@@ -40,6 +40,8 @@ resource "azurerm_resource_provider_registration" "shared" {
   for_each = setsubtract([
     "Microsoft.App",
     "Microsoft.ContainerRegistry",
+    "Microsoft.DBforPostgreSQL",
+    "Microsoft.EventHub",
     "Microsoft.Network",
     "Microsoft.OperationalInsights",
   ], var.externally_registered_shared_providers)

@@ -20,6 +20,7 @@ run "dev_environment" {
       azurerm_resource_group.application.name == "rg-fiapx-dev" &&
       azurerm_resource_group.application.location == data.azurerm_resource_group.bootstrap.location &&
       one(azurerm_subnet.apps.address_prefixes) == "10.50.0.0/24" &&
+      contains(azurerm_subnet.apps.service_endpoints, "Microsoft.EventHub") &&
       one(one(azurerm_subnet.apps.delegation).service_delegation).name == "Microsoft.App/environments" &&
       one(azurerm_container_app_environment.shared.workload_profile).workload_profile_type == "Consumption"
     )

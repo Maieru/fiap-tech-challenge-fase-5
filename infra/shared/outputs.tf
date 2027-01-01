@@ -9,8 +9,9 @@ output "resource_group" {
 output "network" {
   description = "Rede para integração privada das próximas etapas."
   value = {
-    id   = azurerm_virtual_network.application.id
-    name = azurerm_virtual_network.application.name
+    id             = azurerm_virtual_network.application.id
+    name           = azurerm_virtual_network.application.name
+    apps_subnet_id = azurerm_subnet.apps.id
   }
 }
 

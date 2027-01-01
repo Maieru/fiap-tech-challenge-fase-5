@@ -19,7 +19,9 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 │   └── video-service.md
 ├── infra/
 │   ├── bootstrap/
-│   └── shared/
+│   ├── shared/
+│   ├── database/
+│   └── messaging/
 ├── src/
 │   ├── FIAP.X.slnx
 │   ├── AuthService/

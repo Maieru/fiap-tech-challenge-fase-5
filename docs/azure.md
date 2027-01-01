@@ -81,6 +81,6 @@ O novo volume `azurite-data` começa vazio. Trocar de provedor não copia o cont
 ## Próxima etapa de infraestrutura
 
 - Confirmar assinatura, região, cotas e saldo estudantil. Estimar os custos de capacidade por hora, armazenamento, tráfego e telemetria para uma janela de demonstração.
-- Usar o grupo e a rede definidos pelo [shared](../infra/shared/README.md) para preparar o PostgreSQL em sub-rede própria. Manter uma chave de estado por ambiente e etapa. Planejar o Event Hubs, o serviço de e-mail e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
+- Após o [shared](../infra/shared/README.md), revisar [database](../infra/database/README.md) e [messaging](../infra/messaging/README.md). Preparar os usuários SQL, o serviço de e-mail e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
 - Validar o roteamento de `/auth`, `/videos` e `/otel`, o limite de upload de 100 MiB e a proteção dos endpoints. Manter os dois bancos PostgreSQL separados e usar TLS.
 - Em um ambiente próprio de homologação, testar acesso aos blobs por identidade, entrega real de e-mail, reentrega de mensagens e recuperação após indisponibilidade. Conferir a telemetria antes de liberar a demonstração.
