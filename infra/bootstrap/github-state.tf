@@ -17,15 +17,10 @@ resource "azurerm_role_assignment" "dev_state" {
   principal_id       = azurerm_user_assigned_identity.github_actions_infra.principal_id
   principal_type     = "ServicePrincipal"
   condition_version  = "2.0"
-  condition          = <<-EOT
+  condition = <<-EOT
     (
       !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'} AND NOT SubOperationMatches{'Blob.List'})
       OR @Resource[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:path] StringStartsWith 'terraform/dev/'
-    )
-    AND
-    (
-      !(ActionMatches{'Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read'} AND SubOperationMatches{'Blob.List'})
-      OR @Request[Microsoft.Storage/storageAccounts/blobServices/containers/blobs:prefix] StringStartsWith 'terraform/dev/'
     )
     AND
     (

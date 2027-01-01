@@ -49,6 +49,17 @@ jobs:
           tenant-id: ${{ env.ARM_TENANT_ID }}
           subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
 
+      - name: Conferir identidade e acesso ao backend
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
+        run: |
+          expected=$(az identity show -g rg-fiapx-tfstate -n id-fiapx-github-infra --query clientId -o tsv)
+          if [[ "${expected,,}" != "${ARM_CLIENT_ID,,}" ]]; then
+            echo "::error::Confira AZURE_CLIENT_ID, AZURE_TENANT_ID e AZURE_SUBSCRIPTION_ID no output do bootstrap."
+            exit 1
+          fi
+          az storage blob list --auth-mode login --account-name stfiapxtffa3e5a3000ed --container-name tfstate \
+            --prefix 'terraform/dev/platform/terraform.tfstateenv:' --num-results 1 --only-show-errors -o none
+
       - name: Publicar imagens e provisionar
         if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
         env:

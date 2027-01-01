@@ -90,6 +90,15 @@ run "github_actions_oidc" {
 
   assert {
     condition = (
+      strcontains(azurerm_role_assignment.dev_state.condition, "AND NOT SubOperationMatches{'Blob.List'}") &&
+      !strcontains(azurerm_role_assignment.dev_state.condition, "blobs:prefix") &&
+      strcontains(azurerm_role_assignment.dev_state.condition, "blobs:path] StringStartsWith 'terraform/dev/'")
+    )
+    error_message = "A descoberta de workspaces deve listar o contêiner tfstate sem liberar a leitura de conteúdo fora de dev nesta função."
+  }
+
+  assert {
+    condition = (
       !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/dev/shared/") &&
       !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/bootstrap/") &&
       alltrue([for stage in ["platform", "database", "messaging", "notifications", "observability", "applications"] :
