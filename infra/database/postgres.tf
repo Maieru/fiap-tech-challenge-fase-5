@@ -38,6 +38,10 @@ resource "azurerm_postgresql_flexible_server" "application" {
   tags                          = local.tags
 
   depends_on = [azurerm_private_dns_zone_virtual_network_link.postgres]
+
+  lifecycle {
+    ignore_changes = [zone]
+  }
 }
 
 resource "azurerm_postgresql_flexible_server_configuration" "tls" {
