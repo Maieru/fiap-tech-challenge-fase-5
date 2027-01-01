@@ -39,6 +39,14 @@ O [workflow principal](../.github/workflows/manage-platform.yml) define um job p
 
 O agendamento passa a valer quando o workflow estiver na branch padrão. O GitHub pode atrasar ou omitir execuções e desativa agendamentos em repositórios públicos após 60 dias sem atividade. Confira a execução e o consumo de créditos. [Regras de agendamento do GitHub](https://docs.github.com/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
+## Atualização dos providers
+
+O GitHub Actions usa Linux x64 e executa `terraform init -lockfile=readonly`. Ao atualizar um provider, gere os checksums para o runner e para o desenvolvimento local em cada etapa alterada. Por exemplo, para `platform`, execute na raiz do projeto e inclua o arquivo `.terraform.lock.hcl` atualizado no commit.
+
+```powershell
+terraform -chdir=infra/platform providers lock -platform=linux_amd64 -platform=windows_amd64 -platform=windows_386
+```
+
 ## Testes sem nuvem
 
 Com Python 3 e PyYAML, execute `python infra/tests/test_platform.py` para conferir as dependências, o agendamento, os segredos da limpeza e as condições de publicação. Use `actionlint .github/workflows/manage-platform.yml .github/workflows/terraform-stage.yml` para validar os dois YAMLs. Cada raiz também possui testes com `terraform test`.
