@@ -57,7 +57,7 @@ Use pelo menos duas partições em `video.commands` e duas réplicas do processa
 
 ### Notificações
 
-Somente o Video Service recebe estas opções na nuvem.
+A etapa [notifications](../infra/notifications/README.md) associa o domínio gerenciado pela Microsoft e fornece estas opções no output `video_service_environment` exclusivamente para o Video Service. Os valores abaixo são ilustrativos.
 
 ```dotenv
 Email__Provider=Azure
@@ -78,9 +78,13 @@ O novo volume `azurite-data` começa vazio. Trocar de provedor não copia o cont
 3. Compare contagens e tamanhos, confira os conteúdos e teste downloads autenticados. Os caminhos e o esquema do banco permanecem os mesmos. Não há migração de EF Core nesta etapa.
 4. Troque ambos os serviços juntos. Os offsets Kafka não acompanham a mudança de broker. Confira a Outbox e os grupos antes de liberar os envios. Se a verificação falhar, mantenha as gravações suspensas e restaure a versão anterior com o banco e os arquivos compatíveis. Preserve os volumes antigos até a validação.
 
-## Próxima etapa de infraestrutura
+## Publicação no Azure
+
+A etapa [applications](../infra/applications/README.md) configura o Azure API Management, as duas APIs, o processador e o frontend no Container Apps. O frontend usa Caddy para encaminhar `/auth` e `/videos` ao gateway. A coleta OTLP na nuvem fica para a etapa de observabilidade.
+
+## Verificações antes da implantação
 
 - Confirmar assinatura, região, cotas e saldo estudantil. Estimar os custos de capacidade por hora, armazenamento, tráfego e telemetria para uma janela de demonstração.
-- Após o [shared](../infra/shared/README.md), revisar [database](../infra/database/README.md) e [messaging](../infra/messaging/README.md). Preparar os usuários SQL, o serviço de e-mail e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
+- Após o [shared](../infra/shared/README.md), revisar [database](../infra/database/README.md), [messaging](../infra/messaging/README.md) e [notifications](../infra/notifications/README.md). Preparar os usuários SQL e os segredos antes de publicar os consumidores, que precisam executar mesmo sem tráfego HTTP.
 - Validar o roteamento de `/auth`, `/videos` e `/otel`, o limite de upload de 100 MiB e a proteção dos endpoints. Manter os dois bancos PostgreSQL separados e usar TLS.
 - Em um ambiente próprio de homologação, testar acesso aos blobs por identidade, entrega real de e-mail, reentrega de mensagens e recuperação após indisponibilidade. Conferir a telemetria antes de liberar a demonstração.

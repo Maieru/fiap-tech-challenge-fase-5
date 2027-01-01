@@ -10,7 +10,7 @@ A assinatura vem do `az login`. A região vem do grupo `rg-fiapx-tfstate` nessa 
 | --- | --- |
 | [resource-group.tf](resource-group.tf) | Grupo do ambiente, tags e sufixo derivado da assinatura para nomes globais |
 | [network.tf](network.tf) | VNet `10.50.0.0/16`, sub-rede `10.50.0.0/24` delegada ao Container Apps e endpoint de serviço do Storage |
-| [container-apps.tf](container-apps.tf) | Ambiente com perfil Consumption e identidades individuais de `auth-service`, `video-service` e `video-processor` |
+| [container-apps.tf](container-apps.tf) | Ambiente com perfil Consumption e identidades individuais de `auth-service`, `video-service`, `video-processor` e `frontend` |
 | [registry.tf](registry.tf) | Container Registry Basic sem usuário administrador, com [leitura limitada ao repositório](https://learn.microsoft.com/azure/container-registry/container-registry-rbac-abac-repository-permissions) de cada serviço |
 | [storage.tf](storage.tf) | Conta Standard LRS separada do estado e contêiner privado `fiap-videos` para originais e ZIPs |
 | [outputs.tf](outputs.tf) | Grupo, rede, ambiente, registro e configurações por serviço para as próximas etapas |

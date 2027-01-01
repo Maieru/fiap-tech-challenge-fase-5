@@ -16,7 +16,7 @@ run "student_bootstrap" {
       one(azurerm_resource_provider_registration.storage).name == "Microsoft.Storage" &&
       one(azurerm_resource_provider_registration.managed_identity).name == "Microsoft.ManagedIdentity" &&
       toset(keys(azurerm_resource_provider_registration.shared)) == toset([
-        "Microsoft.App", "Microsoft.ContainerRegistry", "Microsoft.DBforPostgreSQL",
+        "Microsoft.ApiManagement", "Microsoft.App", "Microsoft.Communication", "Microsoft.ContainerRegistry", "Microsoft.DBforPostgreSQL",
         "Microsoft.EventHub", "Microsoft.Network", "Microsoft.OperationalInsights"
       ])
     )
@@ -114,7 +114,7 @@ run "existing_registration" {
       length(azurerm_resource_provider_registration.storage) == 0 &&
       length(azurerm_resource_provider_registration.managed_identity) == 0 &&
       !contains(keys(azurerm_resource_provider_registration.shared), "Microsoft.Network") &&
-      length(azurerm_resource_provider_registration.shared) == 5 &&
+      length(azurerm_resource_provider_registration.shared) == 7 &&
       azurerm_storage_account.state.location == var.location &&
       azurerm_role_assignment.state.principal_id == var.state_principal_id
     )

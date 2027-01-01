@@ -33,7 +33,7 @@ run "dev_environment" {
       !azurerm_container_registry.images.admin_enabled &&
       azurerm_container_registry.images.azuread_authentication_as_arm_policy_enabled &&
       azurerm_container_registry.images.role_assignment_mode == "AbacRepositoryPermissions" &&
-      toset(keys(azurerm_role_assignment.image_pull)) == toset(["auth-service", "video-service", "video-processor"]) &&
+      toset(keys(azurerm_role_assignment.image_pull)) == toset(["auth-service", "video-service", "video-processor", "frontend"]) &&
       alltrue([for name, grant in azurerm_role_assignment.image_pull :
         grant.role_definition_name == "Container Registry Repository Reader" &&
         grant.condition_version == "2.0" &&

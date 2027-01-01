@@ -33,7 +33,7 @@ O registro de `Microsoft.Storage` já é gerenciado por esta raiz. Mantenha `reg
 
 ## Provedores do ambiente
 
-O [shared](../shared/README.md) e as etapas dependentes usam `Microsoft.Network`, `Microsoft.ContainerRegistry`, `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.DBforPostgreSQL` e `Microsoft.EventHub`. O bootstrap gerencia esses registros para preservá-los entre recriações do ambiente. Se outro processo já gerenciar algum deles, informe os nomes em `externally_registered_shared_providers` antes da primeira aplicação desses registros. Mantenha no Terraform os registros já controlados por esta raiz.
+O [shared](../shared/README.md) e as etapas dependentes usam `Microsoft.ApiManagement`, `Microsoft.Network`, `Microsoft.ContainerRegistry`, `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.DBforPostgreSQL`, `Microsoft.EventHub` e `Microsoft.Communication`. O bootstrap gerencia esses registros para preservá-los entre recriações do ambiente. Se outro processo já gerenciar algum deles, informe os nomes em `externally_registered_shared_providers` antes da primeira aplicação desses registros. Mantenha no Terraform os registros já controlados por esta raiz.
 
 ## GitHub Actions com OIDC
 

@@ -59,7 +59,7 @@ O [plano para o Azure](azure.md) separa as integrações implementadas da infrae
 | Banco relacional | PostgreSQL em contêineres | PostgreSQL Flexible Server com bancos separados |
 | Mensageria | Apache Kafka | Event Hubs Standard com protocolo Kafka |
 | Vídeos e ZIPs | Azurite | Contêiner privado no Blob Storage |
-| Frontend | React e proxy do Vite | Static Web Apps, com roteamento das APIs a validar |
+| Frontend | React e proxy do Vite | Container Apps com Caddy e Azure API Management |
 | E-mail de falha | Mailpit | Azure Communication Services Email |
 | Observabilidade | OpenTelemetry, Grafana, Prometheus, Loki e Tempo | Manter OTLP e definir onde hospedar a coleta e os painéis |
 

@@ -21,7 +21,9 @@ O repositório reúne três microsserviços em C# e .NET 10. A solução geral [
 │   ├── bootstrap/
 │   ├── shared/
 │   ├── database/
-│   └── messaging/
+│   ├── messaging/
+│   ├── notifications/
+│   └── applications/
 ├── src/
 │   ├── FIAP.X.slnx
 │   ├── AuthService/

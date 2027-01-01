@@ -38,7 +38,9 @@ resource "azurerm_resource_provider_registration" "managed_identity" {
 # Subscription registrations outlive the application environment.
 resource "azurerm_resource_provider_registration" "shared" {
   for_each = setsubtract([
+    "Microsoft.ApiManagement",
     "Microsoft.App",
+    "Microsoft.Communication",
     "Microsoft.ContainerRegistry",
     "Microsoft.DBforPostgreSQL",
     "Microsoft.EventHub",
