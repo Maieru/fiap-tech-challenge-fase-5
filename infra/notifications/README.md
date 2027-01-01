@@ -14,7 +14,7 @@ terraform -chdir=infra/notifications test
 
 ## Plano com o Azure
 
-O [bootstrap](../bootstrap/README.md) registra `Microsoft.Communication`. Depois de provisionar o bootstrap e o shared, confira a assinatura ativa. A conta de implantação precisa de permissão para criar funções personalizadas e atribuí-las. O backend usa a chave `terraform/dev/notifications/terraform.tfstate`.
+O [bootstrap](../bootstrap/README.md) registra `Microsoft.Communication`. Depois de provisionar o bootstrap e o shared, confira a assinatura ativa. O shared define a função e delega ao workflow a atribuição para o Video Service. O backend usa a chave `terraform/dev/notifications/terraform.tfstate`.
 
 ```powershell
 az account show --query "{nome:name,assinatura:id}" -o table
@@ -32,6 +32,6 @@ Na etapa de deploy, combine o output `video_service_environment` com `services["
 | `Email__Endpoint` | Endereço HTTPS do recurso Communication Services |
 | `Email__From` | `DoNotReply@` seguido do domínio atribuído pelo Azure |
 
-A [função personalizada](access.tf) concede as operações de leitura e escrita [documentadas para o SDK com identidade gerenciada](https://learn.microsoft.com/en-us/samples/azure-samples/communication-services-dotnet-quickstarts/email-sample-send-email-with-managed-identity/). A atribuição vale somente para a identidade do Video Service no recurso de envio. O SDK usa `DefaultAzureCredential`. Restrinja o acesso ao estado porque o AzureRM também armazena chaves do recurso, mesmo com autenticação por identidade.
+A [função personalizada](../shared/github-actions.tf) concede as operações de leitura e escrita [documentadas para o SDK com identidade gerenciada](https://learn.microsoft.com/en-us/samples/azure-samples/communication-services-dotnet-quickstarts/email-sample-send-email-with-managed-identity/). A atribuição vale somente para a identidade do Video Service no recurso de envio. O SDK usa `DefaultAzureCredential`. Restrinja o acesso ao estado porque o AzureRM também armazena chaves do recurso, mesmo com autenticação por identidade.
 
 O [teste local com Mailpit](../../docs/video-service.md#avisos-de-falha-por-e-mail) continua independente da nuvem.

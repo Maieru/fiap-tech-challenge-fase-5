@@ -8,7 +8,6 @@ data "terraform_remote_state" "shared" {
     container_name       = "tfstate"
     key                  = "terraform/dev/shared/terraform.tfstate"
     use_azuread_auth     = true
-    use_cli              = true
   }
 
   lifecycle {

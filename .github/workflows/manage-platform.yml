@@ -1,0 +1,66 @@
+name: Gerenciar Azure
+run-name: Azure dev · ${{ github.event_name == 'schedule' && 'destroy diário' || inputs.operation }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Operação em dev (destroy apaga o banco e as mensagens)
+        type: choice
+        required: true
+        default: apply
+        options: [apply, destroy]
+  schedule:
+    # 23h30 de Brasília (UTC-3).
+    - cron: '30 2 * * *'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: fiapx-dev-terraform
+  cancel-in-progress: false
+
+jobs:
+  platform:
+    if: github.repository == 'Maieru/fiap-tech-challenge-fase-5' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_CLI: 'false'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.15.5
+          terraform_wrapper: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+      - name: Publicar imagens e provisionar
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
+        env:
+          TF_VAR_administrator_password: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS }}
+          TF_VAR_jwt_signing_key: ${{ secrets.JWT_SIGNING_KEY }}
+          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_grafana_client_ip: ${{ vars.GRAFANA_CLIENT_IP }}
+          TF_VAR_publisher_email: ${{ vars.PUBLISHER_EMAIL }}
+          TF_VAR_image_tag: ${{ github.sha }}
+        run: bash infra/platform.sh apply
+
+      - name: Destruir etapas posteriores ao shared
+        if: github.event_name == 'schedule' || inputs.operation == 'destroy'
+        run: bash infra/platform.sh destroy

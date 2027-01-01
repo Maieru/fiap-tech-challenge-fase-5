@@ -9,7 +9,6 @@ data "terraform_remote_state" "stage" {
     container_name       = "tfstate"
     key                  = "terraform/dev/${each.key}/terraform.tfstate"
     use_azuread_auth     = true
-    use_cli              = true
   }
 }
 

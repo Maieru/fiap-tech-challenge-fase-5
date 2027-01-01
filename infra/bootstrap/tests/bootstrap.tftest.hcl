@@ -85,7 +85,18 @@ run "github_actions_oidc" {
       strcontains(azurerm_role_assignment.github_bootstrap_state_reader.condition, "StringEquals 'terraform/bootstrap/terraform.tfstate'") &&
       strcontains(azurerm_role_assignment.github_bootstrap_state_reader.condition, "StringStartsWith 'terraform/bootstrap/'")
     )
-    error_message = "O Actions deve ter somente leitura, com acesso aos blobs restrito ao bootstrap."
+    error_message = "O Actions deve ter somente leitura no bootstrap."
+  }
+
+  assert {
+    condition = (
+      !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/dev/shared/") &&
+      !strcontains(azurerm_role_assignment.dev_state.condition, "terraform/bootstrap/") &&
+      alltrue([for stage in ["database", "messaging", "notifications", "observability", "applications"] :
+        strcontains(azurerm_role_assignment.dev_state.condition, "terraform/dev/${stage}/terraform.tfstate")
+      ])
+    )
+    error_message = "Somente as cinco etapas descartáveis devem permitir escrita."
   }
 
   assert {

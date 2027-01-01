@@ -28,4 +28,6 @@ terraform -chdir=infra/database plan
 
 Forneça a senha de `fiapxadmin` no prompt do Terraform ou via `TF_VAR_administrator_password` em um executor com acesso ao segredo. Guarde a senha em um gerenciador de segredos. O argumento [administrator_password_wo](https://registry.terraform.io/providers/hashicorp/azurerm/4.81.0/docs/resources/postgresql_flexible_server) recebe uma variável efêmera, por isso o valor precisa ser fornecido também ao aplicar. Para rotacionar, incremente `administrator_password_wo_version` e forneça a nova senha.
 
-O output `databases` contém host, porta, banco e modo TLS. Antes de iniciar as APIs, crie usuários distintos com acesso restrito ao respectivo banco a partir da rede privada e execute as migrações. Essa inicialização SQL fica para a etapa de implantação. Reserve a conta administrativa para manutenção.
+O output `databases` contém host, porta, banco e modo TLS. Use o mesmo objeto `database_passwords` nas etapas database e applications. As senhas dos usuários das APIs ficam nos estados das duas etapas. Restrinja o acesso ao backend.
+
+O [workflow](../README.md) inicia o [job privado](initialize.tf) depois do apply do banco e aguarda o sucesso. Ele usa uma identidade gerenciada com administração do PostgreSQL via Entra ID. O [script SQL](initialize.sh) cria ou atualiza os usuários, restringe as conexões e concede permissão para as migrações no banco correspondente. Se fizer o deploy manualmente, execute `az containerapp job start -g rg-fiapx-dev -n init-fiapx-dev` e confira o resultado antes de iniciar as APIs.

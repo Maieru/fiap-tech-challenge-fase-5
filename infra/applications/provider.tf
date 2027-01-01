@@ -10,7 +10,12 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    api_management {
+      purge_soft_delete_on_destroy = false
+      recover_soft_deleted         = false
+    }
+  }
 
   resource_provider_registrations = "none"
   storage_use_azuread             = true

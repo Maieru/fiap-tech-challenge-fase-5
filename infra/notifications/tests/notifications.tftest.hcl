@@ -8,7 +8,8 @@ override_data {
   target = data.terraform_remote_state.shared
   values = {
     outputs = {
-      resource_group = { name = "rg-fiapx-dev", location = "brazilsouth" }
+      resource_group       = { name = "rg-fiapx-dev", location = "brazilsouth" }
+      email_sender_role_id = "/subscriptions/22222222-2222-2222-2222-222222222222/providers/Microsoft.Authorization/roleDefinitions/44444444-4444-4444-4444-444444444444"
       network = {
         id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.Network/virtualNetworks/vnet-fiapx-dev"
       }
@@ -36,10 +37,7 @@ run "managed_email" {
   assert {
     condition = (
       azurerm_role_assignment.video_service.principal_id == "33333333-3333-3333-3333-333333333333" &&
-      toset(one(azurerm_role_definition.email_sender.permissions).actions) == toset([
-        "Microsoft.Communication/CommunicationServices/Read",
-        "Microsoft.Communication/CommunicationServices/Write"
-      ]) &&
+      azurerm_role_assignment.video_service.role_definition_id == data.terraform_remote_state.shared.outputs.email_sender_role_id &&
       output.video_service_environment.Email__Provider == "Azure" &&
       toset(keys(output.video_service_environment)) == toset(["Email__Endpoint", "Email__From", "Email__Provider"])
     )

@@ -17,7 +17,7 @@ A assinatura vem do `az login`. A região vem do grupo `rg-fiapx-tfstate` nessa 
 
 O firewall do Storage permite acesso aos blobs pela sub-rede dos aplicativos. Apenas as identidades dos dois serviços de vídeo recebem `Storage Blob Data Contributor` no contêiner. O Terraform usa a API de gerenciamento para configurar o armazenamento. O cliente local continua usando Azurite.
 
-O registro aceita [tokens do Azure Resource Manager](https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull) para baixar imagens com identidade gerenciada. As imagens deverão usar o nome de cada serviço como repositório. A identidade do GitHub Actions continua com as permissões de leitura do bootstrap. Esta etapa não concede acesso ao estado de desenvolvimento nem permissão para publicar imagens.
+O registro aceita [tokens do Azure Resource Manager](https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull) para baixar imagens com identidade gerenciada. As imagens deverão usar o nome de cada serviço como repositório. O [acesso da automação](github-actions.tf) permite publicar no ACR e operar as etapas de dev. A função de envio de e-mails é definida aqui. A delegação de atribuições está limitada a essa função e à identidade do Video Service. O [workflow](../README.md) preserva o shared.
 
 ## Validar sem acessar o Azure
 

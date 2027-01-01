@@ -26,6 +26,7 @@ O provider usa a assinatura ativa. O backend aponta para uma conta específica, 
 | [access.tf](access.tf) | Identidade e função `Storage Blob Data Contributor` no escopo do contêiner |
 | [github-auth.tf](github-auth.tf) | Identidade gerenciada e relação de confiança OIDC com o GitHub |
 | [github-infra-auth.tf](github-infra-auth.tf) | Permissões de leitura do GitHub Actions |
+| [github-state.tf](github-state.tf) | Escrita nos cinco estados descartáveis |
 | [variables.tf](variables.tf) | Região, registro dos provedores e identidade opcional |
 | [outputs.tf](outputs.tf) | Configuração parcial do backend e IDs para o GitHub Actions |
 
@@ -41,7 +42,7 @@ O Terraform define a identidade gerenciada `id-fiapx-github-infra` no grupo `rg-
 
 A credencial aceita o emissor `https://token.actions.githubusercontent.com`, o público `api://AzureADTokenExchange` e o [subject imutável do GitHub](https://docs.github.com/en/actions/reference/security/oidc) da branch `main` deste repositório. Jobs com `environment`, eventos `pull_request` e tags usam outros subjects. Proteja a branch e revise quais jobs recebem `id-token: write`.
 
-A identidade recebe `Reader` no grupo do bootstrap. No contêiner `tfstate`, uma [condição de acesso](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-auth-abac-examples) limita `Storage Blob Data Reader` à leitura de `terraform/bootstrap/terraform.tfstate` e à listagem sob `terraform/bootstrap/`. O estado pode conter dados sensíveis. Evite imprimir seu conteúdo nos logs. A identidade não pode bloquear ou gravar o estado, aplicar o bootstrap nem publicar a aplicação.
+A identidade recebe `Reader` no grupo do bootstrap. No contêiner `tfstate`, uma [condição de acesso](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-auth-abac-examples) limita `Storage Blob Data Reader` à leitura de `terraform/bootstrap/terraform.tfstate` e à listagem sob `terraform/bootstrap/`. O estado pode conter dados sensíveis. Evite imprimir seu conteúdo nos logs. O [acesso de desenvolvimento](github-state.tf) permite ler os estados em `terraform/dev/` e gravar e bloquear apenas os cinco estados descartáveis. O [shared](../shared/github-actions.tf) concede as permissões para publicar imagens e operar a plataforma. Veja o [guia do workflow](../README.md).
 
 ### Configurar os secrets
 

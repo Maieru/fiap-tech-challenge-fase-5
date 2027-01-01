@@ -9,8 +9,11 @@ variable "publisher_email" {
   }
 }
 
+# A deleted gateway reserves its name. Keep the suffix stable until destroy.
+resource "terraform_data" "gateway" {}
+
 resource "azurerm_api_management" "gateway" {
-  name                = "apim-fiapx-dev-${substr(sha256(lower(data.azurerm_client_config.current.subscription_id)), 0, 12)}"
+  name                = "apim-fiapx-dev-${substr(replace(terraform_data.gateway.id, "-", ""), 0, 12)}"
   location            = local.shared.resource_group.location
   resource_group_name = local.shared.resource_group.name
   publisher_name      = "FIAP X"

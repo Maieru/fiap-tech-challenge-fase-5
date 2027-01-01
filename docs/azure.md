@@ -1,6 +1,6 @@
 # FIAP X no Azure
 
-Os serviços trocam de provedor por configuração. O desenvolvimento continua inteiramente local. O [bootstrap do Terraform](../infra/bootstrap/README.md) já usa o backend remoto no Azure Blob Storage. A etapa [shared](../infra/shared/README.md) define a infraestrutura comum de desenvolvimento com estado próprio em `terraform/dev/shared/terraform.tfstate`. O provisionamento e a publicação da aplicação ficam para uma etapa posterior.
+Os serviços trocam de provedor por configuração. O desenvolvimento continua inteiramente local. O [bootstrap do Terraform](../infra/bootstrap/README.md) já usa o backend remoto no Azure Blob Storage. A etapa [shared](../infra/shared/README.md) define a infraestrutura comum de desenvolvimento com estado próprio em `terraform/dev/shared/terraform.tfstate`. O [workflow Gerenciar Azure](../infra/README.md) publica as imagens e gerencia as etapas posteriores ao shared. A limpeza diária apaga os dados do PostgreSQL e do Event Hubs.
 
 | Componente | Docker Compose | Integração para a nuvem |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 mock_provider "azurerm" {
   mock_data "azurerm_client_config" {
-    defaults = { subscription_id = "22222222-2222-2222-2222-222222222222" }
+    defaults = { subscription_id = "22222222-2222-2222-2222-222222222222", tenant_id = "33333333-3333-3333-3333-333333333333" }
   }
 }
 
@@ -8,7 +8,8 @@ override_data {
   target = data.terraform_remote_state.shared
   values = {
     outputs = {
-      resource_group = { name = "rg-fiapx-dev", location = "brazilsouth" }
+      resource_group               = { name = "rg-fiapx-dev", location = "brazilsouth" }
+      container_app_environment_id = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.App/managedEnvironments/cae-fiapx-dev"
       network = {
         name           = "vnet-fiapx-dev"
         id             = "/subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-fiapx-dev/providers/Microsoft.Network/virtualNetworks/vnet-fiapx-dev"
@@ -16,6 +17,10 @@ override_data {
       }
     }
   }
+}
+
+variables {
+  database_passwords = { auth-service = uuid(), video-service = uuid() }
 }
 
 run "private_postgres" {

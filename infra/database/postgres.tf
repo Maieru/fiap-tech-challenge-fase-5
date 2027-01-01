@@ -26,6 +26,12 @@ resource "azurerm_postgresql_flexible_server" "application" {
   administrator_password_wo         = var.administrator_password
   administrator_password_wo_version = 1
 
+  authentication {
+    active_directory_auth_enabled = true
+    password_auth_enabled         = true
+    tenant_id                     = data.azurerm_client_config.current.tenant_id
+  }
+
   delegated_subnet_id           = azurerm_subnet.postgres.id
   private_dns_zone_id           = azurerm_private_dns_zone.postgres.id
   public_network_access_enabled = false

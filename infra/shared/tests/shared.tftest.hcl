@@ -1,4 +1,7 @@
 mock_provider "azurerm" {
+  mock_data "azurerm_user_assigned_identity" {
+    defaults = { principal_id = "33333333-3333-3333-3333-333333333333" }
+  }
   mock_data "azurerm_client_config" {
     defaults = {
       subscription_id = "22222222-2222-2222-2222-222222222222"
@@ -14,6 +17,18 @@ mock_provider "azurerm" {
 
 run "dev_environment" {
   command = plan
+
+  assert {
+    condition = (
+      azurerm_role_assignment.image_push.role_definition_name == "Container Registry Repository Writer" &&
+      azurerm_role_assignment.email_delegation.condition_version == "2.0" &&
+      toset(one(azurerm_role_definition.email_sender.permissions).actions) == toset([
+        "Microsoft.Communication/CommunicationServices/Read",
+        "Microsoft.Communication/CommunicationServices/Write"
+      ])
+    )
+    error_message = "A publicação precisa de escrita no ACR e delegação condicional para o e-mail."
+  }
 
   assert {
     condition = (
