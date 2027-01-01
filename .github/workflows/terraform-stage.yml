@@ -1,0 +1,188 @@
+name: Etapa Terraform
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        required: true
+        type: string
+      operation:
+        required: true
+        type: string
+    secrets:
+      AZURE_CLIENT_ID:
+        required: true
+      AZURE_TENANT_ID:
+        required: true
+      AZURE_SUBSCRIPTION_ID:
+        required: true
+      POSTGRES_ADMIN_PASSWORD:
+        required: false
+      DATABASE_PASSWORDS:
+        required: false
+      JWT_SIGNING_KEY:
+        required: false
+      GRAFANA_ADMIN_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  terraform:
+    name: ${{ inputs.operation }} · ${{ inputs.stage }}
+    if: github.repository == 'Maieru/fiap-tech-challenge-fase-5' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      STAGE: ${{ inputs.stage }}
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      ARM_USE_CLI: 'false'
+      TF_IN_AUTOMATION: 'true'
+      TF_INPUT: 'false'
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.15.5
+          terraform_wrapper: false
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ env.ARM_CLIENT_ID }}
+          tenant-id: ${{ env.ARM_TENANT_ID }}
+          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+
+      - name: Validar etapa e chave do backend
+        env:
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          [[ "$STAGE" =~ ^(platform|database|messaging|notifications|observability|applications)$ ]]
+          [[ "$OPERATION" == apply || "$OPERATION" == destroy ]]
+          grep -Eq "^[[:space:]]*key[[:space:]]*=[[:space:]]*\"terraform/dev/$STAGE/terraform[.]tfstate\"[[:space:]]*$" "infra/$STAGE/backend.tf"
+
+      - name: Conferir configuração do deploy
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        env:
+          TF_VAR_administrator_password: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS }}
+          TF_VAR_jwt_signing_key: ${{ secrets.JWT_SIGNING_KEY }}
+          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_grafana_client_ip: ${{ vars.GRAFANA_CLIENT_IP }}
+          TF_VAR_publisher_email: ${{ vars.PUBLISHER_EMAIL }}
+          TF_VAR_image_tag: ${{ github.sha }}
+        run: |
+          for name in administrator_password database_passwords jwt_signing_key grafana_admin_password grafana_client_ip publisher_email; do
+            key="TF_VAR_$name"
+            [[ -n ${!key:-} ]] || { echo "::error::Falta $key"; exit 1; }
+          done
+          expected=$(az identity show -g rg-fiapx-tfstate -n id-fiapx-github-infra --query clientId -o tsv)
+          if [[ "${expected,,}" != "${ARM_CLIENT_ID,,}" ]]; then
+            echo "::error::Confira AZURE_CLIENT_ID, AZURE_TENANT_ID e AZURE_SUBSCRIPTION_ID no output do bootstrap."
+            exit 1
+          fi
+          az storage blob list --auth-mode login --account-name stfiapxtffa3e5a3000ed --container-name tfstate \
+            --prefix 'terraform/dev/platform/terraform.tfstateenv:' --num-results 1 --only-show-errors -o none
+
+      - name: Verificar se o estado existe
+        id: blob
+        if: inputs.operation == 'destroy'
+        run: |
+          exists=$(az storage blob exists --auth-mode login --account-name stfiapxtffa3e5a3000ed \
+            --container-name tfstate --name "terraform/dev/$STAGE/terraform.tfstate" --query exists -o tsv --only-show-errors)
+          exists=${exists,,}
+          [[ "$exists" == true || "$exists" == false ]]
+          echo "exists=$exists" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init
+        if: inputs.operation == 'apply' || steps.blob.outputs.exists == 'true'
+        run: >-
+          terraform -chdir="infra/$STAGE" init -input=false -lockfile=readonly
+          -backend-config=use_oidc=true -backend-config=use_cli=false
+
+      - name: Terraform apply
+        if: inputs.operation == 'apply'
+        env:
+          TF_VAR_administrator_password: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+          TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS }}
+          TF_VAR_jwt_signing_key: ${{ secrets.JWT_SIGNING_KEY }}
+          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          TF_VAR_grafana_client_ip: ${{ vars.GRAFANA_CLIENT_IP }}
+          TF_VAR_publisher_email: ${{ vars.PUBLISHER_EMAIL }}
+          TF_VAR_image_tag: ${{ github.sha }}
+        run: terraform -chdir="infra/$STAGE" apply -input=false -auto-approve -lock-timeout=5m
+
+      - name: Entrar no Container Registry
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        run: |
+          registry=$(terraform -chdir=infra/platform output -raw registry_login_server)
+          [[ $registry =~ ^acrfiapxdev[a-f0-9]{12}\.azurecr\.io$ ]]
+          az acr login --name "${registry%%.*}"
+          echo "REGISTRY=$registry" >> "$GITHUB_ENV"
+
+      - name: Publicar auth-service
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        run: |
+          docker build -f src/AuthService/FIAP.X.AuthService.API/Dockerfile -t "$REGISTRY/auth-service:$GITHUB_SHA" src
+          docker push "$REGISTRY/auth-service:$GITHUB_SHA"
+
+      - name: Publicar video-service
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        run: |
+          docker build -f src/VideoService/FIAP.X.VideoService.API/Dockerfile -t "$REGISTRY/video-service:$GITHUB_SHA" src
+          docker push "$REGISTRY/video-service:$GITHUB_SHA"
+
+      - name: Publicar video-processor
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        run: |
+          docker build -f src/VideoProcessor/FIAP.X.VideoProcessor.Worker/Dockerfile -t "$REGISTRY/video-processor:$GITHUB_SHA" src
+          docker push "$REGISTRY/video-processor:$GITHUB_SHA"
+
+      - name: Publicar frontend
+        if: inputs.operation == 'apply' && inputs.stage == 'platform'
+        run: |
+          docker build -f src/Frontend/Dockerfile.azure -t "$REGISTRY/frontend:$GITHUB_SHA" src/Frontend
+          docker push "$REGISTRY/frontend:$GITHUB_SHA"
+
+      - name: Inicializar usuários do PostgreSQL
+        if: inputs.operation == 'apply' && inputs.stage == 'database'
+        timeout-minutes: 12
+        run: |
+          job=(-g rg-fiapx-dev -n init-fiapx-dev)
+          execution=$(az containerapp job start "${job[@]}" --query name -o tsv)
+          for _ in {1..60}; do
+            status=$(az containerapp job execution show "${job[@]}" --job-execution-name "$execution" --query properties.status -o tsv)
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped) break ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Falha ou timeout na inicialização dos usuários SQL."
+          exit 1
+
+      - name: Verificar recursos no estado
+        id: state
+        if: inputs.operation == 'destroy' && steps.blob.outputs.exists == 'true'
+        run: |
+          resources=$(terraform -chdir="infra/$STAGE" state list)
+          if grep -q '^azurerm_' <<< "$resources"; then
+            echo "managed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Terraform destroy
+        if: inputs.operation == 'destroy' && steps.state.outputs.managed == 'true'
+        # O Terraform valida os inputs também na remoção. Use valores descartáveis.
+        run: |
+          export TF_VAR_administrator_password TF_VAR_jwt_signing_key TF_VAR_grafana_admin_password
+          TF_VAR_administrator_password="Unused-9$(openssl rand -hex 16)"
+          export TF_VAR_database_passwords='{"auth-service":"unused-during-destroy","video-service":"unused-during-destroy"}'
+          TF_VAR_jwt_signing_key="$(openssl rand -base64 32)"
+          TF_VAR_grafana_admin_password="$(openssl rand -hex 16)"
+          export TF_VAR_grafana_client_ip=192.0.2.1 TF_VAR_publisher_email=unused@example.com TF_VAR_image_tag=unused
+          terraform -chdir="infra/$STAGE" destroy -input=false -auto-approve -lock-timeout=5m

@@ -23,55 +23,148 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  platform:
-    if: github.repository == 'Maieru/fiap-tech-challenge-fase-5' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    env:
-      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      ARM_USE_OIDC: 'true'
-      ARM_USE_CLI: 'false'
-      TF_IN_AUTOMATION: 'true'
-      TF_INPUT: 'false'
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
-        with:
-          terraform_version: 1.15.5
-          terraform_wrapper: false
-      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
-        with:
-          client-id: ${{ env.ARM_CLIENT_ID }}
-          tenant-id: ${{ env.ARM_TENANT_ID }}
-          subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
+  apply-platform:
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: platform
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+      DATABASE_PASSWORDS: ${{ secrets.DATABASE_PASSWORDS }}
+      JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
 
-      - name: Conferir identidade e acesso ao backend
-        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
-        run: |
-          expected=$(az identity show -g rg-fiapx-tfstate -n id-fiapx-github-infra --query clientId -o tsv)
-          if [[ "${expected,,}" != "${ARM_CLIENT_ID,,}" ]]; then
-            echo "::error::Confira AZURE_CLIENT_ID, AZURE_TENANT_ID e AZURE_SUBSCRIPTION_ID no output do bootstrap."
-            exit 1
-          fi
-          az storage blob list --auth-mode login --account-name stfiapxtffa3e5a3000ed --container-name tfstate \
-            --prefix 'terraform/dev/platform/terraform.tfstateenv:' --num-results 1 --only-show-errors -o none
+  apply-database:
+    needs: apply-platform
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: database
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      POSTGRES_ADMIN_PASSWORD: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
+      DATABASE_PASSWORDS: ${{ secrets.DATABASE_PASSWORDS }}
 
-      - name: Publicar imagens e provisionar
-        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'
-        env:
-          TF_VAR_administrator_password: ${{ secrets.POSTGRES_ADMIN_PASSWORD }}
-          TF_VAR_database_passwords: ${{ secrets.DATABASE_PASSWORDS }}
-          TF_VAR_jwt_signing_key: ${{ secrets.JWT_SIGNING_KEY }}
-          TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
-          TF_VAR_grafana_client_ip: ${{ vars.GRAFANA_CLIENT_IP }}
-          TF_VAR_publisher_email: ${{ vars.PUBLISHER_EMAIL }}
-          TF_VAR_image_tag: ${{ github.sha }}
-        run: bash infra/platform.sh apply
+  apply-messaging:
+    needs: apply-database
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: messaging
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Destruir etapas posteriores ao shared
-        if: github.event_name == 'schedule' || inputs.operation == 'destroy'
-        run: bash infra/platform.sh destroy
+  apply-notifications:
+    needs: apply-messaging
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: notifications
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  apply-observability:
+    needs: apply-notifications
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: observability
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+
+  apply-applications:
+    needs: apply-observability
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: applications
+      operation: apply
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      DATABASE_PASSWORDS: ${{ secrets.DATABASE_PASSWORDS }}
+      JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+
+  destroy-applications:
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: applications
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  destroy-observability:
+    needs: destroy-applications
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: observability
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  destroy-notifications:
+    needs: destroy-observability
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: notifications
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  destroy-messaging:
+    needs: destroy-notifications
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: messaging
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  destroy-database:
+    needs: destroy-messaging
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: database
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+  destroy-platform:
+    needs: destroy-database
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    uses: ./.github/workflows/terraform-stage.yml
+    with:
+      stage: platform
+      operation: destroy
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

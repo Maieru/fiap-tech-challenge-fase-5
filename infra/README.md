@@ -32,6 +32,8 @@ Proteja a branch `main` e revise alterações nos workflows com `id-token: write
 
 Abra **Actions → Gerenciar Azure → Run workflow**, selecione `main` e escolha a operação.
 
+O [workflow principal](../.github/workflows/manage-platform.yml) define um job para cada etapa de cada operação. O campo `needs` determina a ordem. Cada job chama o [workflow reutilizável](../.github/workflows/terraform-stage.yml) para autenticar via OIDC e executar o Terraform em um único diretório. O GitHub mostra os jobs da outra operação como ignorados.
+
 - **apply** cria o [platform](platform/README.md) e publica as quatro imagens no ACR com o SHA do commit. Em seguida, executa `database → messaging → notifications → observability → applications`. Após o banco, o job privado `init-fiapx-dev` cria ou atualiza os usuários SQL. As APIs executam as migrações na inicialização. Veja `frontend_url`, `api_url` e `dashboard_url` nas saídas do Terraform.
 - **destroy** percorre a ordem inversa. Ignora estados ausentes ou vazios. Se uma etapa falhar, tenta limpar as demais e sinaliza falha ao final. Verifique o log e repita o destroy manual após corrigir o problema. O endereço do gateway muda quando o ambiente é recriado.
 
@@ -39,4 +41,4 @@ O agendamento passa a valer quando o workflow estiver na branch padrão. O GitHu
 
 ## Testes sem nuvem
 
-Execute `bash infra/tests/platform.sh` no Linux para simular publicação, apply, destroy, estado vazio e falha parcial. O teste substitui as ferramentas externas por funções locais. Cada raiz também possui testes com `terraform test`.
+Com Python 3 e PyYAML, execute `python infra/tests/test_platform.py` para conferir as dependências, o agendamento, os segredos da limpeza e as condições de publicação. Use `actionlint .github/workflows/manage-platform.yml .github/workflows/terraform-stage.yml` para validar os dois YAMLs. Cada raiz também possui testes com `terraform test`.
