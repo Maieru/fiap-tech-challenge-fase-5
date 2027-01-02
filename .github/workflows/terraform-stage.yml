@@ -101,9 +101,18 @@ jobs:
 
       - name: Terraform init
         if: inputs.operation == 'apply' || steps.blob.outputs.exists == 'true'
-        run: >-
-          terraform -chdir="infra/$STAGE" init -input=false -lockfile=readonly
-          -backend-config=use_oidc=true -backend-config=use_cli=false
+        env:
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          dir="infra/$STAGE"
+          if [[ "$OPERATION" == destroy ]]; then
+            # O estado guarda as dependências para remoção. Outras etapas podem já ter sido destruídas.
+            dir=$(mktemp -d "$RUNNER_TEMP/destroy-$STAGE.XXXXXX")
+            cp "infra/$STAGE"/{backend.tf,provider.tf,.terraform.lock.hcl} "$dir/"
+            echo "DESTROY_DIR=$dir" >> "$GITHUB_ENV"
+          fi
+          terraform -chdir="$dir" init -input=false -lockfile=readonly \
+            -backend-config=use_oidc=true -backend-config=use_cli=false
 
       - name: Terraform apply
         if: inputs.operation == 'apply'
@@ -170,19 +179,16 @@ jobs:
         id: state
         if: inputs.operation == 'destroy' && steps.blob.outputs.exists == 'true'
         run: |
-          resources=$(terraform -chdir="infra/$STAGE" state list)
-          if grep -q '^azurerm_' <<< "$resources"; then
+          resources=$(terraform -chdir="$DESTROY_DIR" state list)
+          if grep -qE '^(azurerm_|terraform_data\.)' <<< "$resources"; then
             echo "managed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Terraform destroy
         if: inputs.operation == 'destroy' && steps.state.outputs.managed == 'true'
-        # O Terraform valida os inputs também na remoção. Use valores descartáveis.
         run: |
-          export TF_VAR_administrator_password TF_VAR_jwt_signing_key TF_VAR_grafana_admin_password
-          TF_VAR_administrator_password="Unused-9$(openssl rand -hex 16)"
-          export TF_VAR_database_passwords='{"auth-service":"unused-during-destroy","video-service":"unused-during-destroy"}'
-          TF_VAR_jwt_signing_key="$(openssl rand -base64 32)"
-          TF_VAR_grafana_admin_password="$(openssl rand -hex 16)"
-          export TF_VAR_grafana_client_ip=192.0.2.1 TF_VAR_publisher_email=unused@example.com TF_VAR_image_tag=unused
-          terraform -chdir="infra/$STAGE" destroy -input=false -auto-approve -lock-timeout=5m
+          # Evite alterações simultâneas nas políticas e operações da mesma API.
+          if [[ "$STAGE" == applications ]]; then
+            export TF_CLI_ARGS_destroy="-parallelism=1"
+          fi
+          terraform -chdir="$DESTROY_DIR" destroy -input=false -auto-approve -lock-timeout=5m

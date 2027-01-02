@@ -99,7 +99,7 @@ jobs:
       JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
 
   destroy-applications:
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy')
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: applications
@@ -111,7 +111,6 @@ jobs:
 
   destroy-observability:
     needs: destroy-applications
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: observability
@@ -123,7 +122,6 @@ jobs:
 
   destroy-notifications:
     needs: destroy-observability
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: notifications
@@ -135,7 +133,6 @@ jobs:
 
   destroy-messaging:
     needs: destroy-notifications
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: messaging
@@ -147,7 +144,6 @@ jobs:
 
   destroy-database:
     needs: destroy-messaging
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: database
@@ -159,7 +155,6 @@ jobs:
 
   destroy-platform:
     needs: destroy-database
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.operation == 'destroy') }}
     uses: ./.github/workflows/terraform-stage.yml
     with:
       stage: platform

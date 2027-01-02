@@ -26,17 +26,40 @@ class PlatformTests(unittest.TestCase):
                 name = f"{operation}-{stage}"
                 job = config["jobs"][name]
                 self.assertEqual(job.get("needs"), previous)
+                self.assertNotIn("continue-on-error", job)
                 self.assertEqual(job["uses"], "./.github/workflows/terraform-stage.yml")
                 self.assertEqual(job["with"], {"stage": stage, "operation": operation})
                 if operation == "destroy":
-                    self.assertIn("!cancelled()", job["if"])
-                    self.assertIn("github.event_name == 'schedule' || inputs.operation == 'destroy'", job["if"])
                     self.assertEqual(set(job["secrets"]), {"AZURE_CLIENT_ID", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"})
-                elif previous is None:
-                    self.assertIn("github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'", job["if"])
-                else:
+                if previous is not None:
                     self.assertNotIn("if", job)
+                elif operation == "destroy":
+                    self.assertEqual(job["if"], "github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'destroy')")
+                else:
+                    self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch' && inputs.operation == 'apply'")
                 previous = name
+
+    def test_destroy_after_partial_cleanup(self):
+        job = workflow("terraform-stage.yml")["jobs"]["terraform"]
+        self.assertNotIn("continue-on-error", job)
+        steps = job["steps"]
+        for step in steps:
+            self.assertNotIn("continue-on-error", step)
+        conditions = {step["id"]: step["if"] for step in steps if "id" in step}
+        self.assertEqual(conditions["blob"], "inputs.operation == 'destroy'")
+        self.assertEqual(conditions["state"], "inputs.operation == 'destroy' && steps.blob.outputs.exists == 'true'")
+        commands = {step["name"]: step["run"] for step in steps if "run" in step}
+        init = commands["Terraform init"]
+        self.assertIn('if [[ "$OPERATION" == destroy ]]', init)
+        self.assertIn('cp "infra/$STAGE"/{backend.tf,provider.tf,.terraform.lock.hcl}', init)
+        for stage in STAGES:
+            for filename in ("backend.tf", "provider.tf", ".terraform.lock.hcl"):
+                self.assertTrue((ROOT / "infra" / stage / filename).is_file())
+        self.assertIn('-chdir="$DESTROY_DIR" state list', commands["Verificar recursos no estado"])
+        destroy = commands["Terraform destroy"]
+        self.assertIn('-chdir="$DESTROY_DIR" destroy', destroy)
+        self.assertIn("-parallelism=1", destroy)
+        self.assertIn('-chdir="infra/$STAGE" apply', commands["Terraform apply"])
 
     def test_stage_guards(self):
         steps = workflow("terraform-stage.yml")["jobs"]["terraform"]["steps"]
